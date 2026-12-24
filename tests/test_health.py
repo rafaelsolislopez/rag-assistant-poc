@@ -3,8 +3,12 @@
 import asyncio
 
 import httpx
+import pytest
 
 from app.main import app
+
+# Los tests de este módulo son unitarios.
+pytestmark = pytest.mark.unit
 
 
 def _request(method: str, path: str) -> httpx.Response:
