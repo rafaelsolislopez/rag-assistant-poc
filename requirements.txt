@@ -11,6 +11,10 @@ httpx
 
 # Testing
 pytest
+pytest-asyncio
+
+# Linter y formateador
+ruff
 
 # Logging estructurado
 structlog

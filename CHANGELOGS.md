@@ -6,6 +6,33 @@
 
 ## [Unreleased] — 2026-12-24
 
+### Fase 4 — CI/CD (GitHub Actions) + consolidación Fases 1-3
+
+**Estado:** código completado ✅ · suite local **28 passed** ✅ · `ruff check .` limpio ✅ · verificación en Docker ⏳ (daemon local pendiente de reinicio WSL2, ver *Backlog*).
+
+#### Added
+- `.github/workflows/ci.yml` — pipeline en cada push/PR a `main`/`develop`: `ruff check .`, `pytest -v` y `docker build .`.
+- `pyproject.toml` — configuración mínima de `ruff` (`line-length=120`, selección `E/F/W`, `E501` ignorado).
+- `app/db/base_repository.py` — interfaz abstracta `BaseRepository` (ABC) + excepciones `RepositoryError`, `DuplicateItemError`, `ItemNotFoundError`.
+- `app/db/memory_repository.py` — implementación en memoria (`MemoryRepository`) con `create/read/list/update/delete/clear`.
+- `app/api/v1/schemas.py` — esquemas Pydantic v2 estrictos (`ItemCreate`, `ItemUpdate`, `ItemResponse`, `QueryRequest`, `QueryResponse`).
+- `app/api/v1/greet.py` — endpoint `GET /greet/{name}`.
+- `app/api/v1/items.py` — CRUD completo `POST/GET/PUT/DELETE /items` con inyección de dependencias sobre `BaseRepository`.
+- `app/api/v1/query.py` — endpoint `POST /query` que enruta a `AgentHarness`.
+- `app/agent/skills/__init__.py` y `app/agent/skills/base_skill.py` — contrato `BaseSkill` para habilidades complejas.
+- `app/core/logging.py` — configuración de `structlog` (emisión JSON estructurado en stdout).
+- `tests/conftest.py` — fixture `client` con `httpx.AsyncClient` (ASGI) + reset del repositorio de `items`.
+- Tests: `tests/test_repository.py`, `tests/test_skills.py`, `tests/test_logging.py`, `tests/integration/test_api_endpoints.py`.
+
+#### Changed
+- `requirements.txt` — añadidos `ruff` y `pytest-asyncio`.
+- `pytest.ini` — `asyncio_mode = auto` y `asyncio_default_fixture_loop_scope = function`.
+- `app/main.py` — registrados routers `greet`, `items`, `query` y configuración de logging estructurado.
+
+---
+
+## [Unreleased] — 2026-12-24
+
 ### Fase 3 — Tests de integración + Monitorización Prometheus/Grafana
 
 **Estado:** código completado ✅ · verificación end-to-end con Docker **pendiente de reinicio** ⏳
