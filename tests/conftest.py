@@ -4,6 +4,7 @@ import pytest
 import pytest_asyncio
 from httpx import ASGITransport, AsyncClient
 
+from app.agent.tools.vector_store import get_vector_store
 from app.api.v1.items import get_repository
 from app.main import app
 
@@ -22,3 +23,11 @@ def _reset_items_repository() -> None:
     get_repository().clear()
     yield
     get_repository().clear()
+
+
+@pytest.fixture(autouse=True)
+def _reset_vector_store() -> None:
+    """Garantiza un vector store limpio antes de cada test."""
+    get_vector_store().reset()
+    yield
+    get_vector_store().reset()

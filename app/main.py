@@ -4,6 +4,7 @@ from fastapi import FastAPI
 from prometheus_fastapi_instrumentator import Instrumentator
 
 from app.api.v1.greet import router as greet_router
+from app.api.v1.documents import router as documents_router
 from app.api.v1.health import router as health_router
 from app.api.v1.items import router as items_router
 from app.api.v1.query import router as query_router
@@ -25,6 +26,7 @@ app.include_router(health_router, prefix="/api/v1")
 app.include_router(greet_router, prefix="/api/v1")
 app.include_router(items_router, prefix="/api/v1")
 app.include_router(query_router, prefix="/api/v1")
+app.include_router(documents_router, prefix="/api/v1")
 
 # Instrumentación de métricas Prometheus, expuestas en el endpoint /metrics
 instrumentator = Instrumentator().instrument(app)

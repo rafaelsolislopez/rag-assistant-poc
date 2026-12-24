@@ -41,6 +41,7 @@ class QueryRequest(BaseModel):
     model_config = ConfigDict(strict=True, extra="forbid")
 
     question: str
+    stream: bool = False
 
 
 class QueryResponse(BaseModel):
@@ -51,3 +52,14 @@ class QueryResponse(BaseModel):
     status: str
     answer: str
     sources: list[dict] = Field(default_factory=list)
+
+
+class DocumentIngestResponse(BaseModel):
+    """Respuesta de la ingesta de un documento."""
+
+    model_config = ConfigDict(strict=True)
+
+    status: str
+    document_id: str
+    filename: str
+    chunks: int

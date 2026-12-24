@@ -6,6 +6,29 @@
 
 ## [Unreleased] — 2026-12-24
 
+### Fase 5 + 6 — Pipeline RAG real (vector store) + Streaming
+
+**Estado:** código completado ✅ · suite local **40 passed** ✅ · `ruff check .` limpio ✅ · `docker compose config` válido ✅ · ejecución en Docker ⏳ (daemon local pendiente de reinicio WSL2).
+
+- `app/agent/tools/embeddings.py` — abstracción `EmbeddingProvider` + `HashEmbedder` (determinista) + `SentenceTransformerEmbedder` (lazy) + fábrica.
+- `app/agent/tools/vector_store.py` — abstracción `VectorStore` + `InMemoryVectorStore` + `ChromaVectorStore` (cliente HTTP lazy) + fábrica.
+- `app/agent/tools/document_loader.py` — `load_document` (PDF/TXT/MD) + `chunk_text` (~500 tokens, solape 50).
+- `app/agent/llm.py` — abstracción `LLMProvider` + `FallbackLLM` (fundamentado) + `OllamaLLM` (lazy) + fábrica.
+- `app/agent/skills/ingestion_skill.py` — habilidad que orquesta carga → fragmentación → embeddings → indexación.
+- `app/api/v1/documents.py` — endpoint `POST /documents/ingest` (multipart).
+- `app/agent/tools/retriever_tool.py` — búsqueda vectorial real (embedding de la consulta + top-k).
+- `app/agent/harness.py` — conecta retriever → inyección en `SYSTEM_RAG_PROMPT` → LLM (con reintentos) → `output_rails`, + variante `run_stream`.
+- `app/agent/prompts/rag_prompts.py` — `build_rag_prompt()`.
+- `app/api/v1/query.py` — soporte de `stream=True` vía `StreamingResponse` (Server-Sent Events).
+- `docker-compose.yml` — servicio `chromadb` (imagen `chromadb/chroma`, puerto 8001→8000, volumen persistente).
+- Tests: `tests/test_document_loader.py`, `tests/test_vector_store.py`, `tests/integration/test_rag_pipeline.py`.
+
+> **Arquitectura**: backends reales (ChromaDB, sentence-transformers, Ollama) son opcionales y se activan por configuración; por defecto se usan `InMemoryVectorStore` + `HashEmbedder` + `FallbackLLM`, de modo que la suite es totalmente determinista y no requiere servicios externos.
+
+---
+
+## [Unreleased] — 2026-12-24
+
 ### Fase 4 — CI/CD (GitHub Actions) + consolidación Fases 1-3
 
 **Estado:** código completado ✅ · suite local **28 passed** ✅ · `ruff check .` limpio ✅ · verificación en Docker ⏳ (daemon local pendiente de reinicio WSL2, ver *Backlog*).

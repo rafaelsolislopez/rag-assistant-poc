@@ -9,6 +9,9 @@ pydantic-settings
 # Cliente HTTP asíncrono (usado también en los tests)
 httpx
 
+# Parseo de subida de archivos (multipart) para el endpoint de ingesta
+python-multipart
+
 # Testing
 pytest
 pytest-asyncio
@@ -21,3 +24,9 @@ structlog
 
 # Métricas Prometheus
 prometheus-fastapi-instrumentator
+
+# Vector store y embeddings (Fase 5)
+chromadb
+sentence-transformers
+langchain-text-splitters
+pypdf

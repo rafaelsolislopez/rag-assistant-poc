@@ -14,6 +14,17 @@ services:
       - PROJECT_NAME=RAG Assistant PoC
       - LOG_LEVEL=INFO
       - PORT=8000
+      # Vector store real (ChromaDB). Descomentar EMBEDDING_BACKEND/LLM_BACKEND
+      # para activar sentence-transformers y Ollama en lugar de los fallbacks.
+      - VECTOR_STORE_BACKEND=chroma
+      - CHROMA_HOST=chromadb
+      - CHROMA_PORT=8000
+      - COLLECTION_NAME=documents
+      # - EMBEDDING_BACKEND=sentence_transformer
+      # - LLM_BACKEND=ollama
+    depends_on:
+      chromadb:
+        condition: service_started
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
@@ -21,6 +32,15 @@ services:
       timeout: 5s
       retries: 3
       start_period: 10s
+
+  chromadb:
+    image: chromadb/chroma:latest
+    container_name: rag-assistant-chromadb
+    ports:
+      - "8001:8000"
+    volumes:
+      - chroma_data:/chroma/chroma
+    restart: unless-stopped
 
   prometheus:
     image: prom/prometheus:latest
@@ -46,3 +66,6 @@ services:
     restart: unless-stopped
     depends_on:
       - prometheus
+
+volumes:
+  chroma_data:

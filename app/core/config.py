@@ -20,6 +20,25 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     port: int = 8000
 
+    # --- Vector store (Fase 5) ---
+    vector_store_backend: str = "memory"  # "memory" | "chroma"
+    chroma_host: str = "chromadb"
+    chroma_port: int = 8000
+    collection_name: str = "documents"
+
+    # --- Embeddings (Fase 5) ---
+    embedding_backend: str = "hash"  # "hash" | "sentence_transformer"
+    embedding_model: str = "all-MiniLM-L6-v2"
+    embedding_dim: int = 256
+
+    # --- LLM (Fase 5/6) ---
+    llm_backend: str = "fallback"  # "fallback" | "ollama"
+    llm_model: str = "llama3.2"
+    ollama_base_url: str = "http://ollama:11434"
+
+    # --- Recuperación ---
+    retriever_top_k: int = 4
+
 
 @lru_cache
 def get_settings() -> Settings:
