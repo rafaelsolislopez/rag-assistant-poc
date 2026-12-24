@@ -21,5 +21,18 @@ La capa agéntica de runtime implementa el agente RAG. Estructura y responsabili
 | `rails/` | **Guardarraíles**: de entrada (`input_rails.py`, sanitización y anti-prompt-injection) y de salida (`output_rails.py`, validación de respuestas contra esquemas Pydantic). |
 | `prompts/` | **Plantillas centralizadas** de System Prompts (p. ej. `SYSTEM_RAG_PROMPT`). |
 | `mcp/` | **Clientes y configuración** para herramientas estandarizadas MCP (Model Context Protocol). |
+| `skills/` | **Habilidades complejas** empaquetadas (`BaseSkill`): ingesta de documentos (`ingestion_skill.py`) y documentación técnica (`documentation_skill.py`). |
 
-Flujo de ejecución: `AgentHarness.run()` → validación de entrada (`rails`) → LLM con reintentos (`harness`) → validación de salida (`rails`) → respuesta.
+Flujo de ejecución: `AgentHarness.run()` → validación de entrada (`rails`) → recuperación (`retriever_tool` sobre `VectorStore`) → inyección del contexto en `SYSTEM_RAG_PROMPT` (`prompts/`) → LLM con reintentos → validación de salida (`rails`) → respuesta (JSON o streaming SSE).
+
+## Frontend (Streamlit)
+
+Aplicación independiente en `frontend/` (no importada por la API) que consume la
+API vía HTTP sobre el puerto 8501. Proporciona tres paneles:
+
+- **Chat** — streaming SSE contra `/api/v1/query` (`stream=true`).
+- **Subida de documentos** — `POST /api/v1/documents/ingest`.
+- **Documentación técnica** — `GET /api/v1/documentation/{kind}` generada por el `DocumentationSkill`.
+
+La URL de la API se configura con la variable de entorno `API_URL`
+(por defecto `http://api:8000` dentro de la red de Docker).

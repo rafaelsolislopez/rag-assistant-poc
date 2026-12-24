@@ -6,6 +6,22 @@
 
 ## [Unreleased] — 2026-12-24
 
+### Frontend Streamlit + Skill de Documentación Técnica y Gobernanza
+
+**Estado:** código completado ✅ · suite local **49 passed** ✅ · `ruff check .` limpio ✅ · `docker compose config` válido ✅.
+
+- `app/agent/skills/documentation_skill.py` — `DocumentationSkill` que genera manuales y diagramas Mermaid (`classDiagram`, `sequenceDiagram`) y manuales de usuario, arquitectura, testing y seguridad/gobernanza.
+- `app/api/v1/documentation.py` — endpoint `GET /api/v1/documentation/{kind}` (+ índice) que expone el skill.
+- `app/api/v1/schemas.py` — esquema `DocumentationResponse`.
+- `frontend/` — aplicación Streamlit independiente (`main.py`, `requirements.txt`, `Dockerfile`) con paneles de chat (streaming SSE), subida de documentos y documentación técnica.
+- `docker-compose.yml` — servicio `frontend` (puerto 8501, `API_URL=http://api:8000`).
+- `AGENTS.md` — documentación del módulo `skills/` y de la interfaz Streamlit.
+- Tests: `tests/test_documentation_skill.py` y `tests/integration/test_documentation.py`.
+
+---
+
+## [Unreleased] — 2026-12-24
+
 ### Fase 5 + 6 — Pipeline RAG real (vector store) + Streaming
 
 **Estado:** código completado ✅ · suite local **40 passed** ✅ · `ruff check .` limpio ✅ · `docker compose config` válido ✅ · ejecución en Docker ⏳ (daemon local pendiente de reinicio WSL2).

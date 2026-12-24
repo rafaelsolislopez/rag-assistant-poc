@@ -63,3 +63,14 @@ class DocumentIngestResponse(BaseModel):
     document_id: str
     filename: str
     chunks: int
+
+
+class DocumentationResponse(BaseModel):
+    """Respuesta de documentación técnica generada."""
+
+    model_config = ConfigDict(strict=True)
+
+    kind: str
+    title: str
+    format: str
+    content: str
