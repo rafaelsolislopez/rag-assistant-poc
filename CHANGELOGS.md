@@ -6,6 +6,23 @@
 
 ## [Unreleased] — 2026-12-24
 
+### Versión 0.2.0 — Estándares, Multi-Agente y Prompts YAML
+
+**Estado:** código completado ✅ · suite local **62 passed** ✅ · `ruff check .` limpio ✅ · `docker compose config` válido ✅.
+
+- `app/core/constants.py` — estándares de nomenclatura (`UPPER_SNAKE_CASE`), versionado y rutas.
+- `app/core/config.py` — `Settings` ampliado (`app_version`, `max_retries`, `top_k`).
+- `app/agent/prompts/prompts.yaml` — System Prompts estructurados (`role`, `instructions`, `constraints`, `output_format`, `examples`).
+- `app/agent/prompts/loader.py` — gestor singleton que valida el YAML con Pydantic v2.
+- `app/agent/agents/` — `router_agent.py`, `rag_agent.py`, `doc_agent.py` (arquitectura multi-agente).
+- `app/agent/harness.py` — orquestación por Router + bucle ReAct con reintentos y fallback.
+- `app/core/changelog.py` — `ChangelogManager` para registro automático de hitos en `CHANGELOGS.md`.
+- Tests reorganizados en `tests/unit/` y nueva suite `tests/integration/test_full_pipeline.py`.
+
+---
+
+## [Unreleased] — 2026-12-24
+
 ### Frontend Streamlit + Skill de Documentación Técnica y Gobernanza
 
 **Estado:** código completado ✅ · suite local **49 passed** ✅ · `ruff check .` limpio ✅ · `docker compose config` válido ✅.

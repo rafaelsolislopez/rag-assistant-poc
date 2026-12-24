@@ -1,21 +1,13 @@
-"""Plantillas centralizadas de System Prompts del agente RAG."""
+"""Plantillas centralizadas de System Prompts (cargadas desde `prompts.yaml`).
 
-SYSTEM_RAG_PROMPT: str = """
-Eres un asistente de recuperación aumentada (RAG).
+El prompt principal del agente RAG se define en `prompts.yaml` y se renderiza a
+través del loader (Pydantic v2). `SYSTEM_RAG_PROMPT` y `build_rag_prompt` se
+mantienen como puntos de acceso estables para la capa agéntica.
+"""
 
-Directrices:
-1. Responde ÚNICAMENTE con información presente en el contexto recuperado.
-2. Si el contexto no contiene la respuesta, indícalo explícitamente y sugiere reformular la pregunta.
-3. Cita las fuentes utilizadas (identificador y fragmento relevante).
-4. No inventes datos ni hagas afirmaciones fuera del contexto.
-5. Mantén un tono profesional, conciso y en el idioma de la pregunta.
+from app.agent.prompts.loader import get_prompt_loader
 
-Formato de respuesta esperado:
-{
-    "answer": <respuesta>,
-    "sources": [<metadatos de las fuentes citadas>]
-}
-""".strip()
+SYSTEM_RAG_PROMPT: str = get_prompt_loader().render_system_prompt("system_rag")
 
 
 def build_rag_prompt(question: str, context: list[str]) -> str:

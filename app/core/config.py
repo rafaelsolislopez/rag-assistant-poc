@@ -4,9 +4,17 @@ from functools import lru_cache
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from app.core.constants import APP_VERSION, DEFAULT_MAX_RETRIES, DEFAULT_TOP_K
+
 
 class Settings(BaseSettings):
-    """Ajustes de la aplicación cargados desde variables de entorno / archivo .env."""
+    """Ajustes de la aplicación cargados desde variables de entorno / archivo .env.
+
+    Convenciones de nomenclatura:
+    - Las variables de entorno se expresan en UPPER_SNAKE_CASE y pydantic-settings
+      las mapea automáticamente a los campos (case_sensitive=False).
+    - Campos con prefijo opcional `RAG_` pueden coexistir sin colisión.
+    """
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -17,6 +25,7 @@ class Settings(BaseSettings):
 
     environment: str = "local"
     project_name: str = "RAG Assistant PoC"
+    app_version: str = APP_VERSION
     log_level: str = "INFO"
     port: int = 8000
 
@@ -36,8 +45,9 @@ class Settings(BaseSettings):
     llm_model: str = "llama3.2"
     ollama_base_url: str = "http://ollama:11434"
 
-    # --- Recuperación ---
-    retriever_top_k: int = 4
+    # --- Recuperación y orquestación ---
+    retriever_top_k: int = DEFAULT_TOP_K
+    max_retries: int = DEFAULT_MAX_RETRIES
 
 
 @lru_cache

@@ -15,15 +15,29 @@ La capa agéntica de runtime implementa el agente RAG. Estructura y responsabili
 
 | Componente | Responsabilidad |
 |---|---|
-| `harness.py` | **Arnés de ejecución**: controla el bucle ReAct (Razonamiento → Acción → Observación), gestiona las excepciones del LLM y aplica la política de reintentos antes de emitir la respuesta final. |
-| `agents/` | Definición de **roles y comportamientos** del agente RAG (perfil, personalidad, alcance de tareas). |
-| `tools/` | **Herramientas ejecutables** invocables por el agente (búsqueda vectorial, extracción de metadatos PDF, etc.), registradas mediante el decorador `@tool`. |
-| `rails/` | **Guardarraíles**: de entrada (`input_rails.py`, sanitización y anti-prompt-injection) y de salida (`output_rails.py`, validación de respuestas contra esquemas Pydantic). |
-| `prompts/` | **Plantillas centralizadas** de System Prompts (p. ej. `SYSTEM_RAG_PROMPT`). |
+| `harness.py` | **Arnés de ejecución**: valida la entrada, enruta por intención (Router), orquesta los agentes con bucle ReAct, política de reintentos y fallback, y valida la salida. |
+| `agents/` | **Multi-agente**: `router_agent.py` (clasifica intención: `RAG_SEARCH`, `DOCUMENTATION`, `DATA_ANALYSIS`, `GENERAL_CHAT`), `rag_agent.py` (búsqueda/síntesis) y `doc_agent.py` (documentación). |
+| `tools/` | **Herramientas ejecutables** invocables por el agente (búsqueda vectorial, carga/fragmentación, embeddings, vector store), registradas mediante el decorador `@tool`. |
+| `rails/` | **Guardarraíles**: de entrada (`input_rails.py`, sanitización y anti-prompt-injection) y de salida (`output_rails.py`, validación de respuestas). |
+| `prompts/` | **System Prompts estructurados** en `prompts.yaml` (`role`, `instructions`, `constraints`, `output_format`, `examples`), cargados y validados por `loader.py` (Pydantic v2). |
 | `mcp/` | **Clientes y configuración** para herramientas estandarizadas MCP (Model Context Protocol). |
-| `skills/` | **Habilidades complejas** empaquetadas (`BaseSkill`): ingesta de documentos (`ingestion_skill.py`) y documentación técnica (`documentation_skill.py`). |
+| `skills/` | **Habilidades complejas** (`BaseSkill`): ingesta de documentos (`ingestion_skill.py`) y documentación técnica (`documentation_skill.py`). |
 
-Flujo de ejecución: `AgentHarness.run()` → validación de entrada (`rails`) → recuperación (`retriever_tool` sobre `VectorStore`) → inyección del contexto en `SYSTEM_RAG_PROMPT` (`prompts/`) → LLM con reintentos → validación de salida (`rails`) → respuesta (JSON o streaming SSE).
+Flujo de ejecución: `AgentHarness.run()` → validación de entrada (`rails`) → clasificación de intención (`router_agent`) → enrutado al agente especializado (RAG/Documentación) → inyección de contexto en `SYSTEM_RAG_PROMPT` (`prompts/`) → LLM con reintentos → validación de salida (`rails`) → respuesta (JSON o streaming SSE).
+
+## Estándares y utilidades en `app/core/`
+
+- `constants.py` — identificadores estables: versionado (`APP_VERSION`), rutas y convención `UPPER_SNAKE_CASE` para variables de entorno.
+- `config.py` — `Settings` (pydantic-settings) con los backends de vector store, embeddings, LLM, retries y top-k.
+- `changelog.py` — `ChangelogManager` para registrar automáticamente hitos/versiones en `CHANGELOGS.md`.
+- `logging.py` — logging estructurado con `structlog` (emisión JSON).
+
+## Estructura de tests
+
+- `tests/unit/` — tests rápidos marcados `@pytest.mark.unit`.
+- `tests/integration/` — flujos completos marcados `@pytest.mark.integration`, incluido `test_full_pipeline.py`.
+
+Ejecución: `pytest -v` (completa), `pytest -m unit` o `pytest -m integration`.
 
 ## Frontend (Streamlit)
 

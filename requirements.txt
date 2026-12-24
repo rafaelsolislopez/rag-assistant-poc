@@ -5,6 +5,7 @@ uvicorn[standard]
 # Configuración y validación
 pydantic
 pydantic-settings
+pyyaml
 
 # Cliente HTTP asíncrono (usado también en los tests)
 httpx
