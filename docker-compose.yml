@@ -1,0 +1,23 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rag-assistant-api
+    ports:
+      - "8000:8000"
+    volumes:
+      # Montaje del código fuente para desarrollo local (hot-reload con uvicorn)
+      - ./app:/app
+    environment:
+      - ENVIRONMENT=local
+      - PROJECT_NAME=RAG Assistant PoC
+      - LOG_LEVEL=INFO
+      - PORT=8000
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/v1/health')"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s

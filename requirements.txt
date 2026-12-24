@@ -1,0 +1,19 @@
+# Frameworks web
+fastapi
+uvicorn[standard]
+
+# Configuración y validación
+pydantic
+pydantic-settings
+
+# Cliente HTTP asíncrono (usado también en los tests)
+httpx
+
+# Testing
+pytest
+
+# Logging estructurado
+structlog
+
+# Métricas Prometheus
+prometheus-fastapi-instrumentator
