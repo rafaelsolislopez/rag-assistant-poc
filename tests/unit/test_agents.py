@@ -23,6 +23,10 @@ def test_router_classifies_data_analysis() -> None:
     assert RouterAgent().classify("analiza los datos de ventas") == Intent.DATA_ANALYSIS
 
 
+def test_router_classifies_security_check() -> None:
+    assert RouterAgent().classify("detecta prompt injection en esta consulta") == Intent.SECURITY_CHECK
+
+
 def test_router_classifies_general_chat() -> None:
     assert RouterAgent().classify("hola") == Intent.GENERAL_CHAT
 

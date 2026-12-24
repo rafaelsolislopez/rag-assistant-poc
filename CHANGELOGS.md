@@ -4,6 +4,21 @@
 > Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [Versionado Semántico](https://semver.org/lang/es/).
 > Fichero único: unifica el histórico de cambios (lo ya hecho), el estado y el backlog de pendientes.
 
+## [1.0.0] — 2026-12-24
+
+### Versión 1.0.0 — Production-Ready (guard_agent, releases y gobernanza)
+
+**Estado:** código completado ✅ · suite local **69 passed** ✅ · `ruff check .` limpio ✅ · `docker compose config` válido ✅.
+
+- `app/agent/agents/guard_agent.py` — validación de entrada/salida y prevención de Prompt Injection.
+- `app/agent/rails/input_rails.py` — detector `has_prompt_injection` con patrones.
+- `router_agent.py` — nueva intención `SECURITY_CHECK`; orquestación del guard en `harness.py`.
+- `scripts/release.sh` — helper de release (patch/minor/major + changelog + tag).
+- `.github/workflows/release.yml` — Release automático de tags `v*` con notas del changelog.
+- Tests: `tests/unit/test_guard.py` y ampliación de `tests/unit/test_agents.py`.
+
+---
+
 ## [Unreleased] — 2026-12-24
 
 ### Versión 0.2.0 — Estándares, Multi-Agente y Prompts YAML

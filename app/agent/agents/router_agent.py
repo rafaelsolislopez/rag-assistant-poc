@@ -15,6 +15,7 @@ from app.core.constants import (
     INTENT_DOCUMENTATION,
     INTENT_GENERAL_CHAT,
     INTENT_RAG_SEARCH,
+    INTENT_SECURITY_CHECK,
 )
 
 
@@ -24,6 +25,7 @@ class Intent(str, Enum):
     RAG_SEARCH = INTENT_RAG_SEARCH
     DOCUMENTATION = INTENT_DOCUMENTATION
     DATA_ANALYSIS = INTENT_DATA_ANALYSIS
+    SECURITY_CHECK = INTENT_SECURITY_CHECK
     GENERAL_CHAT = INTENT_GENERAL_CHAT
 
 
@@ -51,6 +53,15 @@ _DATA_KEYWORDS = (
     "gráfico",
     "tendencia",
 )
+_SECURITY_KEYWORDS = (
+    "prompt injection",
+    "injection",
+    "inyección",
+    "inyeccion",
+    "security check",
+    "ataque de inyección",
+    "ataque de inyeccion",
+)
 _QUESTION_MARKERS = ("¿", "?", "cómo", "como", "qué", "que ", "cuál", "cuanto", "cuánto", "cuáles")
 
 
@@ -65,6 +76,8 @@ class RouterAgent:
             return Intent.DOCUMENTATION
         if any(keyword in text for keyword in _DATA_KEYWORDS):
             return Intent.DATA_ANALYSIS
+        if any(keyword in text for keyword in _SECURITY_KEYWORDS):
+            return Intent.SECURITY_CHECK
         if any(marker in text for marker in _QUESTION_MARKERS):
             return Intent.RAG_SEARCH
         return Intent.GENERAL_CHAT

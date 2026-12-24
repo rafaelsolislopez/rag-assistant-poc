@@ -16,7 +16,7 @@ La capa agéntica de runtime implementa el agente RAG. Estructura y responsabili
 | Componente | Responsabilidad |
 |---|---|
 | `harness.py` | **Arnés de ejecución**: valida la entrada, enruta por intención (Router), orquesta los agentes con bucle ReAct, política de reintentos y fallback, y valida la salida. |
-| `agents/` | **Multi-agente**: `router_agent.py` (clasifica intención: `RAG_SEARCH`, `DOCUMENTATION`, `DATA_ANALYSIS`, `GENERAL_CHAT`), `rag_agent.py` (búsqueda/síntesis) y `doc_agent.py` (documentación). |
+| `agents/` | **Multi-agente**: `router_agent.py` (clasifica intención: `RAG_SEARCH`, `DOCUMENTATION`, `DATA_ANALYSIS`, `SECURITY_CHECK`, `GENERAL_CHAT`), `rag_agent.py` (búsqueda/síntesis), `doc_agent.py` (documentación) y `guard_agent.py` (validación entrada/salida y anti-prompt-injection). |
 | `tools/` | **Herramientas ejecutables** invocables por el agente (búsqueda vectorial, carga/fragmentación, embeddings, vector store), registradas mediante el decorador `@tool`. |
 | `rails/` | **Guardarraíles**: de entrada (`input_rails.py`, sanitización y anti-prompt-injection) y de salida (`output_rails.py`, validación de respuestas). |
 | `prompts/` | **System Prompts estructurados** en `prompts.yaml` (`role`, `instructions`, `constraints`, `output_format`, `examples`), cargados y validados por `loader.py` (Pydantic v2). |
@@ -38,6 +38,14 @@ Flujo de ejecución: `AgentHarness.run()` → validación de entrada (`rails`) �
 - `tests/integration/` — flujos completos marcados `@pytest.mark.integration`, incluido `test_full_pipeline.py`.
 
 Ejecución: `pytest -v` (completa), `pytest -m unit` o `pytest -m integration`.
+
+## Releases y CI/CD
+
+- `scripts/release.sh` — helper de release: incrementa `patch`/`minor`/`major`,
+  actualiza `APP_VERSION` y `CHANGELOGS.md` y crea el tag `git tag vX.Y.Z`.
+- `.github/workflows/ci.yml` — validación en cada push/PR: `ruff check .`, `pytest` y `docker build`.
+- `.github/workflows/release.yml` — al publicar un tag `v*`: valida tests, extrae
+  las notas del changelog y publica el Release en GitHub, además de construir la imagen Docker.
 
 ## Frontend (Streamlit)
 

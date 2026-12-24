@@ -11,11 +11,10 @@ from collections.abc import AsyncIterator
 from typing import Any
 
 from app.agent.agents.doc_agent import DocAgent
+from app.agent.agents.guard_agent import GuardAgent
 from app.agent.agents.rag_agent import RAGAgent
 from app.agent.agents.router_agent import Intent, RouterAgent
 from app.agent.llm import LLMProvider, get_llm_provider
-from app.agent.rails.input_rails import validate_user_input
-from app.agent.rails.output_rails import validate_agent_output
 from app.core.config import get_settings
 
 logger = logging.getLogger(__name__)
@@ -37,6 +36,7 @@ class AgentHarness:
         self._top_k = top_k if top_k is not None else settings.retriever_top_k
         self._llm = llm or get_llm_provider()
         self._router = router or RouterAgent()
+        self._guard = GuardAgent()
         self._rag_agent = RAGAgent(top_k=self._top_k, llm=self._llm, max_retries=self._max_retries)
         self._doc_agent = DocAgent()
 
@@ -49,9 +49,10 @@ class AgentHarness:
         3. Enrutado al agente especializado (RAG o Documentación).
         4. Validación de salida (guardarraíles de salida).
         """
-        if not validate_user_input(user_input):
-            logger.warning("Entrada rechazada por los guardarraíles de entrada.")
-            return {"status": "rejected", "error": "input_validation_failed"}
+        input_check = self._guard.check_input(user_input)
+        if not input_check.ok:
+            logger.warning("Entrada rechazada por el guard_agent: %s", input_check.reason)
+            return {"status": "rejected", "error": input_check.reason}
 
         intent = self._router.classify(user_input)
 
@@ -62,9 +63,10 @@ class AgentHarness:
 
         response.setdefault("intent", intent.value)
 
-        if not validate_agent_output(response):
-            logger.error("La salida del LLM no superó los guardarraíles de salida.")
-            return {"status": "error", "error": "output_validation_failed"}
+        output_check = self._guard.check_output(response)
+        if not output_check.ok:
+            logger.error("La salida no superó el guard_agent: %s", output_check.reason)
+            return {"status": "error", "error": output_check.reason}
 
         return response
 
@@ -76,8 +78,9 @@ class AgentHarness:
         - ``{"event": "delta", "data": "<fragmento>"}`` (repetido)
         - ``{"event": "done", "data": "[DONE]"}``
         """
-        if not validate_user_input(user_input):
-            yield {"event": "error", "data": {"status": "rejected", "error": "input_validation_failed"}}
+        input_check = self._guard.check_input(user_input)
+        if not input_check.ok:
+            yield {"event": "error", "data": {"status": "rejected", "error": input_check.reason}}
             return
 
         intent = self._router.classify(user_input)
