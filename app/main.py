@@ -19,7 +19,7 @@ configure_logging()
 
 app = FastAPI(
     title=settings.project_name,
-    version="0.1.0",
+    version=settings.app_version,
 )
 
 # Registro de routers de la API v1 bajo el prefijo /api/v1

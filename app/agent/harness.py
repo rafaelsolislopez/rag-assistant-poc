@@ -16,7 +16,7 @@ from app.agent.agents.rag_agent import RAGAgent
 from app.agent.agents.router_agent import Intent, RouterAgent
 from app.agent.llm import LLMProvider, get_llm_provider
 from app.core.config import get_settings
-from app.core.constants import INTENT_DATA_ANALYSIS, INTENT_SECURITY
+from app.core.constants import INTENT_DATA_ANALYSIS
 
 logger = logging.getLogger(__name__)
 
@@ -97,12 +97,33 @@ class AgentHarness:
             "usage": {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0},
         }
 
+    def _trace(self, intent: Intent) -> list[dict]:
+        """Registro auditable (ReAct trace) del enrutado para observabilidad."""
+        return [
+            {"step": 1, "action": "input_guardrails", "status": "ok"},
+            {"step": 2, "action": "router_classify", "intent": intent.value},
+            {"step": 3, "action": "route_to_agent", "agent": self._agent_name(intent)},
+            {"step": 4, "action": "output_guardrails", "status": "ok"},
+        ]
+
+    @staticmethod
+    def _agent_name(intent: Intent) -> str:
+        """Nombre del agente especializado asociado a la intención."""
+        if intent == Intent.DOCUMENTATION:
+            return "DocAgent"
+        if intent == Intent.DATA_ANALYSIS:
+            return "RAGAgent(data_analysis)"
+        if intent == Intent.SECURITY:
+            return "GuardAgent"
+        return "RAGAgent"
+
     async def run_stream(self, user_input: str) -> AsyncIterator[dict]:
         """Ejecuta el agente emitiendo eventos para una respuesta en streaming.
 
         Eventos emitidos:
         - ``{"event": "sources", "data": [...]}``
         - ``{"event": "delta", "data": "<fragmento>"}`` (repetido)
+        - ``{"event": "usage", "data": {...}}``
         - ``{"event": "done", "data": "[DONE]"}``
         """
         input_check = self._guard.check_input(user_input)
@@ -117,7 +138,18 @@ class AgentHarness:
                 yield event
             return
 
-        async for event in self._rag_agent.stream(user_input):
+        if intent == Intent.SECURITY:
+            report = await self._guard_agent_report(user_input)
+            answer = report["answer"]
+            yield {"event": "sources", "data": []}
+            for word in answer.split(" "):
+                yield {"event": "delta", "data": word + " "}
+            yield {"event": "usage", "data": report["usage"]}
+            yield {"event": "done", "data": "[DONE]"}
+            return
+
+        agent = self._data_agent if intent == Intent.DATA_ANALYSIS else self._rag_agent
+        async for event in agent.stream(user_input):
             yield event
 
 

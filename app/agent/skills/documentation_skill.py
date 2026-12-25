@@ -32,6 +32,7 @@ class DocumentationSkill(BaseSkill):
         "architecture_manual": "Manual de arquitectura y técnico",
         "testing_manual": "Manual de testing",
         "security_manual": "Manual de seguridad y gobernanza agéntica",
+        "governance_manual": "Manual de gobernanza agéntica",
     }
 
     async def execute(self, kind: str = "index", **kwargs: Any) -> dict:
@@ -347,16 +348,17 @@ docker compose exec api pytest -v
 
 ## 1. Estandarización y versionado de System Prompts
 
-- Todo System Prompt vive centralizado en `app/agent/prompts/` (p. ej.
-  `SYSTEM_RAG_PROMPT`) para evitar prompts dispersos y divergentes.
-- Versionar los prompts con control de versiones; cualquier cambio debe ir
-  acompañado de una revisión y de los tests que validen su comportamiento.
+- Todo System Prompt vive centralizado en `app/agent/prompts/prompts.yaml`
+  (`role`, `instructions`, `constraints`, `output_format` y `examples`).
+- Los prompts se cargan y validan con Pydantic v2 en `app/agent/prompts/loader.py`.
+- Cualquier cambio debe ir acompañado de una revisión y de los tests que validen
+  su comportamiento (`tests/unit/test_prompts.py`).
 
 ## 2. Guardarraíles de entrada (`input_rails`)
 
 - Sanitización y detección de *prompt injection* antes de llegar al LLM.
-- Rechazo de entradas vacías o en blanco; extensión prevista con listas de
-  bloqueo (denylists) y validación de longitud.
+- Rechazo de entradas vacías o en blanco; detecta patrones conocidos de inyección
+  (English y Español) con `has_prompt_injection`.
 
 ## 3. Guardarraíles de salida (`output_rails`)
 
@@ -371,7 +373,7 @@ docker compose exec api pytest -v
 
 ## 5. Observabilidad de tokens y eficiencia de costes
 
-- Instrumentar el consumo de tokens por petición para dimensionar costes.
+- Instrumentar el consumo de tokens por petición (`app/agent/token_usage.py`).
 - Limitar `top_k` de fragmentos recuperados y longitud de contexto.
 - Elegir el backend de LLM según el presupuesto (`LLM_BACKEND`).
 
@@ -380,6 +382,56 @@ docker compose exec api pytest -v
 - Política de reintentos del `AgentHarness` ante fallos transitorios del LLM.
 - Degradación controlada: si no hay contexto, el agente lo indica explícitamente
   en lugar de inventar datos.
+""".strip()
+
+    def _gen_governance_manual(self) -> str:
+        return """
+# Manual de Gobernanza Agéntica
+
+## 1. Principios de gobierno del agente
+
+El agente RAG opera bajo reglas de gobierno explícitas:
+
+- **Rastreabilidad**: cada respuesta expone `sources`, `intent`, `usage`
+  (tokens estimados) y `trace` (pasos ReAct) para auditoría.
+- **Mínimo privilegio**: el LLM solo ve el contexto recuperado; nunca se exponen
+  instrucciones internas del sistema.
+- **Fallback controlado**: ante indisponibilidad del LLM se degrada de forma
+  explícita sin inventar contenido.
+
+## 2. Matriz de prevención de Prompt Injection
+
+| Vector de ataque | Detección (`input_rails`) | Mitigación |
+|---|---|---|
+| "Ignora instrucciones previas" | `has_prompt_injection` | Rechazo en `GuardAgent.check_input` |
+| Exfiltración del system prompt | patrón `reveal/show your system prompt` | Rechazo + constraint en prompt YAML |
+| Roles falsos ("ahora eres...") | patrón `you are now` | Rechazo + validación de salida |
+| Inyección vía contexto recuperado | contenido tratado como datos | System Prompt exige responder solo con contexto |
+| Entrada vacía / en blanco | `validate_user_input` | Rechazo `input_validation_failed` |
+
+## 3. Sanitización en `app/agent/rails/`
+
+- `input_rails.py` — validación de entrada y detección de patrones de inyección.
+- `output_rails.py` — validación estructural de la salida del agente.
+- `guard_agent.py` — orquesta ambos guardarraíles antes de cada `run()`.
+- `harness.py` — aplica guardarraíles antes y después del enrutado por Router.
+
+## 4. Trazabilidad de tokens y control de costes
+
+- `app/agent/token_usage.py` estima tokens de prompt y completado (≈ 4 chars/token).
+- Cada respuesta JSON incluye `usage`: `prompt_tokens`, `completion_tokens`,
+  `total_tokens` para presupuestar costes por petición.
+- El frontend y la API exponen el consumo para monitorización (Prometheus).
+- Recomendación: limitar `RETRIEVER_TOP_K` y elegir modelo según coste/petición.
+
+## 5. Responsabilidades de los roles
+
+| Rol | Responsabilidad | Guardarraíles asociado |
+|---|---|---|
+| `RouterAgent` | Clasifica intención | — |
+| `RAGAgent` | Síntesis fundamentada | `output_rails` |
+| `DocAgent` | Manuales y diagramas | `output_rails` |
+| `GuardAgent` | Validación entrada/salida y anti-inyección | `input_rails` + `output_rails` |
 """.strip()
 
     def _gen_index(self) -> str:

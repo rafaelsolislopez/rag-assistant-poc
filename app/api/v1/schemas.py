@@ -52,6 +52,9 @@ class QueryResponse(BaseModel):
     status: str
     answer: str
     sources: list[dict] = Field(default_factory=list)
+    intent: str | None = None
+    usage: dict | None = None
+    trace: list[dict] = Field(default_factory=list)
 
 
 class DocumentIngestResponse(BaseModel):

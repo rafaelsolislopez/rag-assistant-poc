@@ -41,19 +41,32 @@ class Settings(BaseSettings):
     embedding_dim: int = 256
 
     # --- LLM (Fase 5/6) ---
-    # Backend del proveedor de LLM: "fallback" | "ollama" | "openai".
-    # - "fallback": respuestas deterministas (dev/tests, sin servicios externos).
-    # - "ollama"  : servidor Ollama local/remoto (OLLAMA_BASE_URL).
-    # - "openai"  : proveedor Cloud OpenAI-compatible (OPENAI_API_KEY).
+    # Backend del proveedor de LLM: "fallback" | "ollama" | "openai" | "deepseek".
+    # - "fallback" : respuestas deterministas (dev/tests, sin servicios externos).
+    # - "ollama"   : servidor Ollama local/remoto (LLM_BASE_URL y opcional LLM_API_KEY).
+    # - "openai"   : proveedor Cloud OpenAI-compatible (OPENAI_API_KEY o LLM_API_KEY).
+    # - "deepseek" : proveedor Cloud DeepSeek (DEEPSEEK_API_KEY o LLM_API_KEY).
     llm_backend: str = "fallback"
     llm_model: str = "llama3.2"
+
+    # Base URL compartida del LLM (Ollama en VM, gateways, etc.).
+    # Si se define, tiene prioridad sobre los valores específicos por proveedor.
+    llm_base_url: str | None = None
+    # API Key compartida (alternativa a OPENAI_API_KEY / DEEPSEEK_API_KEY).
+    llm_api_key: str | None = None
+
+    # --- Ollama ---
     ollama_base_url: str = "http://ollama:11434"
 
-    # --- LLM Cloud (OpenAI y endpoints compatibles) ---
+    # --- LLM Cloud: OpenAI (y endpoints compatibles) ---
     openai_api_key: str | None = None  # OPENAI_API_KEY
     openai_model: str = "gpt-4o-mini"
-    # Opcional: apunta a un endpoint OpenAI-compatible (p. ej. OpenRouter).
     openai_base_url: str | None = None
+
+    # --- LLM Cloud: DeepSeek (API compatible con Chat Completions) ---
+    deepseek_api_key: str | None = None  # DEEPSEEK_API_KEY
+    deepseek_model: str = "deepseek-chat"
+    deepseek_base_url: str = "https://api.deepseek.com/v1"
 
     # --- Recuperación y orquestación ---
     retriever_top_k: int = DEFAULT_TOP_K

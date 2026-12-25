@@ -15,13 +15,16 @@ La capa agéntica de runtime implementa el agente RAG. Estructura y responsabili
 
 | Componente | Responsabilidad |
 |---|---|
-| `harness.py` | **Arnés de ejecución**: valida la entrada, enruta por intención (Router), orquesta los agentes con bucle ReAct, política de reintentos y fallback, y valida la salida. |
+| `harness.py` | **Arnés de ejecución**: valida la entrada, enruta por intención (Router), orquesta los agentes con bucle ReAct (`trace`), política de reintentos y fallback, trazabilidad de tokens y valida la salida. |
 | `agents/` | **Multi-agente**: `router_agent.py` (clasifica intención: `RAG_SEARCH`, `DOCUMENTATION`, `DATA_ANALYSIS`, `SECURITY_CHECK`, `GENERAL_CHAT`), `rag_agent.py` (búsqueda/síntesis), `doc_agent.py` (documentación) y `guard_agent.py` (validación entrada/salida y anti-prompt-injection). |
 | `tools/` | **Herramientas ejecutables** invocables por el agente (búsqueda vectorial, carga/fragmentación, embeddings, vector store), registradas mediante el decorador `@tool`. |
 | `rails/` | **Guardarraíles**: de entrada (`input_rails.py`, sanitización y anti-prompt-injection) y de salida (`output_rails.py`, validación de respuestas). |
 | `prompts/` | **System Prompts estructurados** en `prompts.yaml` (`role`, `instructions`, `constraints`, `output_format`, `examples`), cargados y validados por `loader.py` (Pydantic v2). |
 | `mcp/` | **Clientes y configuración** para herramientas estandarizadas MCP (Model Context Protocol). |
-| `skills/` | **Habilidades complejas** (`BaseSkill`): ingesta de documentos (`ingestion_skill.py`) y documentación técnica (`documentation_skill.py`). |
+| `skills/` | **Habilidades complejas** (`BaseSkill`): ingesta de documentos (`ingestion_skill.py`) y documentación técnica y gobernanza (`documentation_skill.py`, incluido el `governance_manual` con matriz anti-Prompt Injection). |
+| `llm_factory.py` | **LLM Factory híbrida**: alterna entre `fallback`, `ollama`, `openai` y `deepseek` desde `.env` (`LLM_BASE_URL` / `LLM_API_KEY` / claves específicas). |
+| `token_usage.py` | **Trazabilidad de tokens**: estima el consumo (prompt/completado/total) por petición para auditoría y control de costes. |
+| `schemas/` (dominio) | **DTO estándar**: `IncomingMessageDTO` + `MessageChannel` para desacoplar el origen del mensaje (WhatsApp, Telegram, Web, n8n). |
 
 Flujo de ejecución: `AgentHarness.run()` → validación de entrada (`rails`) → clasificación de intención (`router_agent`) → enrutado al agente especializado (RAG/Documentación) → inyección de contexto en `SYSTEM_RAG_PROMPT` (`prompts/`) → LLM con reintentos → validación de salida (`rails`) → respuesta (JSON o streaming SSE).
 
@@ -42,7 +45,8 @@ Ejecución: `pytest -v` (completa), `pytest -m unit` o `pytest -m integration`.
 ## Releases y CI/CD
 
 - `scripts/release.sh` — helper de release: incrementa `patch`/`minor`/`major`,
-  actualiza `APP_VERSION` y `CHANGELOGS.md` y crea el tag `git tag vX.Y.Z`.
+  actualiza `APP_VERSION` (en `constants.py` y `.env.example`), `CHANGELOGS.md`,
+  `STATUS_APP.md` y crea el tag `git tag vX.Y.Z`.
 - `.github/workflows/ci.yml` — validación en cada push/PR: `ruff check .`, `pytest` y `docker build`.
 - `.github/workflows/release.yml` — al publicar un tag `v*`: valida tests, extrae
   las notas del changelog y publica el Release en GitHub, además de construir la imagen Docker.

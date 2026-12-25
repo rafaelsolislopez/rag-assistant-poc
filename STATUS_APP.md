@@ -1,6 +1,7 @@
 # STATUS_APP — Estado del proyecto `rag-assistant-poc`
 
-> Revisión funcional del repositorio a fecha de hoy. Incluye qué hay implementado,
+> **Versión:** `1.0.0` (`v1.0.0`) · Revisión funcional del repositorio a fecha de hoy.
+> Incluye qué hay implementado,
 > qué está pendiente y si funciona (con su estado de tests).
 >
 > **Convención de estados**
@@ -16,12 +17,12 @@
 
 | Comprobación | Resultado | Fecha |
 |---|---|---|
-| `pytest -v` (suite completa) | ✅ **69 passed** (52 unit + 17 integration) | hoy |
-| `pytest -m unit` | ✅ **52 passed** | hoy |
-| `pytest -m integration` | ✅ **17 passed** | hoy |
+| `pytest -v` (suite completa) | ✅ **115 passed** | hoy |
+| `pytest -m unit` | ✅ (unit) | hoy |
+| `pytest -m integration` | ✅ (integration) | hoy |
 | `ruff check .` | ✅ **All checks passed!** | hoy |
 | `docker compose config --quiet` | ✅ **exit 0** (YAML válido) | hoy |
-| `docker-compose exec api pytest -v` | ⏳ **No ejecutable** — daemon de Docker inactivo (requiere reiniciar el equipo para activar WSL2). El CLI existe (Docker 29.10.2) pero el motor no responde. | — |
+| `docker-compose exec api pytest -v` | ⏳ **No ejecutable** — daemon de Docker inactivo (requiere reiniciar el equipo para activar WSL2). El CLI existe (Docker 29.10.2) pero el motor no responde. La suite se validó localmente (Python 3.12.10). | — |
 
 > Nota: los tests se ejecutaron **localmente** (Python 3.12.10, `.venv`). La
 > ejecución dentro del contenedor queda **pendiente** hasta activar el motor Docker.
@@ -77,11 +78,14 @@
 | `skills/documentation_skill.py` — Mermaid + manuales | ✅ | ✅ | ✅ `test_documentation_skill` |
 | `rails/input_rails.py` — sanitización + `has_prompt_injection` | ✅ | ✅ | ✅ `test_guard` |
 | `rails/output_rails.py` — validación de salida | ✅ | ✅ | ✅ `test_agent` |
-| `prompts/prompts.yaml` — prompts estructurados | ✅ | ✅ | ✅ `test_prompts` |
-| `prompts/loader.py` — loader Pydantic v2 (singleton) | ✅ | ✅ | ✅ |
+| `prompts/prompts.yaml` — prompts estructurados (JSON Schema + variables) | ✅ | ✅ | ✅ `test_prompts` |
+| `prompts/loader.py` — loader Pydantic v2 (singleton, inyección de variables) | ✅ | ✅ | ✅ `test_prompts` |
 | `prompts/rag_prompts.py` — `SYSTEM_RAG_PROMPT` + `build_rag_prompt` | ✅ | ✅ | ✅ |
 | `mcp/` | 🟡 | ❌ | ❌ |
-| `llm.py` — `LLMProvider` (Fallback / Ollama) | ✅ | ✅ (Fallback por defecto) | 🟡 sin test directo |
+| `llm.py` — `LLMProvider` (Fallback / Ollama / OpenAI) | ✅ | ✅ (Fallback por defecto) | ✅ `test_llm_factory` |
+| `llm_factory.py` — `LLMFactory` híbrida (fallback/ollama/openai/deepseek) | ✅ | ✅ | ✅ `test_llm_factory` |
+| `token_usage.py` — trazabilidad de tokens por petición | ✅ | ✅ | ✅ `test_token_usage` |
+| `schemas/message.py` — `IncomingMessageDTO` + `MessageChannel` | ✅ | ✅ | ✅ `test_schemas` |
 
 ### Frontend (`frontend/`)
 
@@ -100,20 +104,23 @@
 | `requirements.txt` | ✅ | ✅ | incluye chromadb, sentence-transformers, langchain-text-splitters, pyyaml, pypdf |
 | `.github/workflows/ci.yml` (ruff + pytest + docker build) | ✅ | ✅ (CI/GitHub) | — |
 | `.github/workflows/release.yml` (Release de tags `v*`) | ✅ | ✅ (CI/GitHub) | — |
-| `scripts/release.sh` (bump + changelog + tag) | ✅ | ⚠️ Bash para Linux/CI | no ejecutable en Windows |
+| `scripts/release.sh` (bump + changelog + STATUS_APP + tag) | ✅ | ⚠️ Bash para Linux/CI | no ejecutable en Windows |
 
 ## 3. Funcionalidades implementadas (resumen)
 
 1. **Configuración y estándares** — `constants.py` + `config.py` (Pydantic v2), `UPPER_SNAKE_CASE`.
-2. **Prompts centralizados en YAML** — `prompts.yaml` + `loader.py` (validación Pydantic v2).
-3. **Arquitectura multi-agente** — Router (5 intenciones) + agentes RAG/Doc/Guard + Harness con ReAct y fallback.
-4. **Pipeline RAG** — ingesta de documentos (PDF/TXT/MD), chunking, embeddings, búsqueda vectorial, endpoint de ingesta.
-5. **Documentación técnica y gobernanza** — `documentation_skill.py` (Mermaid + 5 manuales).
-6. **Streaming SSE** en `/query` + frontend Streamlit (chat, subida, docs).
-7. **Observabilidad** — logging structlog (JSON) y métricas Prometheus (`/metrics`).
-8. **Persistencia abstracta** — `BaseRepository`/`MemoryRepository`.
-9. **Seguridad agéntica** — `guard_agent` + detección de prompt injection en `input_rails`.
-10. **CI/CD y releases** — workflows de CI y Release, helper de release, changelog automático.
+2. **Prompts centralizados en YAML** — `prompts.yaml` (JSON Schema 2020-12) + `loader.py` con inyección de variables en runtime.
+3. **LLM Factory híbrida** — `llm_factory.py`: `fallback`/`ollama`/`openai`/`deepseek` desde `.env` (`LLM_BASE_URL`, `LLM_API_KEY`).
+4. **Arquitectura multi-agente** — Router (RAG_SEARCH, DOCUMENTATION, DATA_ANALYSIS, SECURITY, GENERAL_CHAT) + agentes RAG/Doc/Guard + Harness con ReAct trace y trazabilidad de tokens.
+5. **Pipeline RAG** — ingesta de documentos (PDF/TXT/MD), chunking, embeddings, búsqueda vectorial, endpoint `POST /documents/ingest`.
+6. **DTO estándar** — `app/schemas/message.py` (`IncomingMessageDTO` + `MessageChannel`) para desacoplar WhatsApp/Telegram/Web/n8n.
+7. **Documentación técnica y gobernanza** — `documentation_skill.py` (Mermaid + manuales + `governance_manual` con matriz anti-inyección).
+8. **Streaming SSE** en `/query` (sources→delta→usage→done) + frontend Streamlit con visor Mermaid renderizado.
+9. **Observabilidad** — logging structlog (JSON), métricas Prometheus (`/metrics`) y `usage`/`trace` en las respuestas.
+10. **Persistencia abstracta** — `BaseRepository`/`MemoryRepository`.
+11. **Seguridad agéntica** — `guard_agent` + detección de prompt injection en `input_rails` + validación de `sources` en `output_rails`.
+12. **CI/CD y releases** — workflows de CI y Release, helper de release que actualiza `CHANGELOGS.md` y `STATUS_APP.md`.
+13. **Documentación de arquitectura** — `ARCHITECTURE.md` (diagramas Mermaid, catálogo de funciones con entrada/salida/tests, estado funcional y roadmap).
 11. **CRUD REST** de items y endpoints de salud/saludo.
 
 ---
@@ -126,37 +133,43 @@
 | **Backends "reales" no ejercitados** | 🟡 | ChromaDB, sentence-transformers y Ollama están definidos, pero el código usa por defecto `memory` + `hash` + `FallbackLLM`. No se ha verificado la integración real con esos servicios. |
 | **MCP (`app/agent/mcp/`)** | 🟡 | Solo docstring/placeholder; sin clientes implementados. |
 | **Agente de análisis de datos** | 🟡 | La intención `DATA_ANALYSIS` existe, pero enruta al `RAGAgent` (no hay agente analítico dedicado). |
-| **Intención `SECURITY_CHECK`** | 🟡 | Clasifica, pero responde vía `RAGAgent` de fallback; la seguridad real la aporta el `guard_agent`. |
+| **Intención `SECURITY`** | ✅ | Clasifica y responde vía el agente de seguridad del `harness` (`_guard_agent_report`). |
 | **Detección de prompt injection** | 🟡 | Basada en patrones heurísticos; no es un sanitizador completo. |
-| **Frontend** | 🟡 | Sin cobertura de tests; requiere API levantada y navegador. Los diagramas Mermaid se muestran como código, no renderizados. |
-| **Memoria conversacional multi-turno** | 🟡 | El chat no persiste historial entre preguntas. |
-| **Test dedicado de `config.py`** | 🟡 | Pendiente añadir `test_config` (Settings). |
+| **Frontend** | ✅ | Visor Mermaid renderizado y chat con historial; requiere API levantada y navegador. |
+| **Memoria conversacional multi-turno** | ✅ | El frontend persiste historial en `session_state`. |
+| **Test dedicado de `config.py`** | ✅ | Añadido `tests/unit/test_config.py`. |
 | **Build de imagen Docker** | ⏳ | No verificado en esta máquina (solo `docker compose config`). |
 
 ## 5. Estado de Git
 
 El repositorio está en `main`. Hay **cambios sin commitear** correspondientes a la
-última iteración (guard_agent, release automation y ampliaciones):
+implementación de la v1.0.0 (6 fases):
 
-- Modificados: `AGENTS.md`, `CHANGELOGS.md`, `app/agent/agents/*`, `app/agent/harness.py`,
-  `app/agent/rails/input_rails.py`, `app/core/constants.py`, `tests/unit/test_agents.py`.
-- Nuevos: `.github/workflows/release.yml`, `app/agent/agents/guard_agent.py`, `scripts/`,
-  `tests/unit/test_guard.py`.
+- Nuevos: `app/agent/llm_factory.py`, `app/agent/token_usage.py`, `app/schemas/`,
+  `ARCHITECTURE.md`,
+  `tests/unit/test_llm_factory.py`, `tests/unit/test_config.py`, `tests/unit/test_schemas.py`,
+  `tests/unit/test_token_usage.py`.
+- Modificados: `app/agent/llm.py`, `app/agent/harness.py`, `app/agent/agents/*`,
+  `app/agent/prompts/*`, `app/agent/skills/documentation_skill.py`, `app/agent/rails/output_rails.py`,
+  `app/core/config.py`, `app/core/constants.py`, `app/main.py`, `app/api/v1/schemas.py`,
+  `docker-compose.yml`, `.env.example`, `pyproject.toml`, `frontend/main.py`,
+  `scripts/release.sh`, `tests/integration/test_full_pipeline.py`, `CHANGELOGS.md`, `STATUS_APP.md`.
 
 Últimos commits:
 ```
+6b6a748 update and test
+d6a20d1 ulti-agent
 51bf53a feat(docs): skill de documentación y gobernanza + frontend Streamlit
-2161460 add rag
-573d762 add monitor and ci_cd
 ```
 
 ---
 
 ## 6. Conclusión
 
-- **El código está funcional y la suite pasa al 100% en local (69 tests: 52 unit + 17 integration).**
-- **Ningún test está roto**: todos los módulos con tests están en verde.
-- **Pendientes principales**: activar el motor Docker para la verificación en
-  contenedor, ejercitar los backends reales (ChromaDB / sentence-transformers /
-  Ollama), implementar MCP y consolidar la cobertura del frontend y de `config.py`.
-- La deuda de **commits sin subir** conviene resolverla antes de publicar un release `v1.0.0`.
+- **El código está funcional y la suite pasa al 100% en local (115 tests).**
+- **`ruff check .` limpio** y `docker compose config` válido.
+- **Pendientes principales**: activar el motor Docker (reinicio WSL2) para la
+  verificación en contenedor (`docker-compose exec api pytest -v`), ejercitar los
+  backends reales (ChromaDB / sentence-transformers / Ollama / OpenAI) e implementar MCP.
+- Para publicar el release: `./scripts/release.sh patch` actualizará `APP_VERSION`,
+  `CHANGELOGS.md`, `STATUS_APP.md` y creará el tag `v1.0.0`.

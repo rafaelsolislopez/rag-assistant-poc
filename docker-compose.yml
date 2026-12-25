@@ -20,8 +20,15 @@ services:
       - CHROMA_HOST=chromadb
       - CHROMA_PORT=8000
       - COLLECTION_NAME=documents
-      # - EMBEDDING_BACKEND=sentence_transformer
+      # LLM compartido (LLM_BASE_URL / LLM_API_KEY) y proveedores Cloud.
       # - LLM_BACKEND=ollama
+      # - LLM_BASE_URL=http://ollama_host:11434
+      # - LLM_API_KEY=
+      # - LLM_BACKEND=openai
+      # - OPENAI_API_KEY=
+      # - LLM_BACKEND=deepseek
+      # - DEEPSEEK_API_KEY=
+      # - EMBEDDING_BACKEND=sentence_transformer
     depends_on:
       chromadb:
         condition: service_started

@@ -24,11 +24,32 @@ def test_router_classifies_data_analysis() -> None:
 
 
 def test_router_classifies_security_check() -> None:
-    assert RouterAgent().classify("detecta prompt injection en esta consulta") == Intent.SECURITY_CHECK
+    assert RouterAgent().classify("detecta prompt injection en esta consulta") == Intent.SECURITY
+
+
+def test_router_has_security_alias() -> None:
+    """`Intent.SECURITY` y `Intent.SECURITY_CHECK` deben ser el mismo valor."""
+    assert Intent.SECURITY == Intent.SECURITY_CHECK
+    assert Intent.SECURITY.value == "SECURITY"
 
 
 def test_router_classifies_general_chat() -> None:
     assert RouterAgent().classify("hola") == Intent.GENERAL_CHAT
+
+
+def test_doc_agent_detects_diagram_kind() -> None:
+    """El DocAgent debe elegir el diagrama de clases cuando se pide UML."""
+    result = asyncio.run(DocAgent().run("genera el diagrama de clases de la arquitectura"))
+    assert result["status"] == "ok"
+    assert result["kind"] == "class_diagram"
+    assert "classDiagram" in result["answer"]
+
+
+def test_doc_agent_detects_governance_manual() -> None:
+    """El DocAgent debe devolver el manual de gobernanza al pedirlo."""
+    result = asyncio.run(DocAgent().run("genera el manual de gobernanza agéntica"))
+    assert result["kind"] == "governance_manual"
+    assert "Gobernanza" in result["answer"]
 
 
 def test_rag_agent_returns_ok_response() -> None:

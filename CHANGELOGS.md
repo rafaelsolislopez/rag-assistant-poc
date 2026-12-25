@@ -6,16 +6,47 @@
 
 ## [1.0.0] — 2026-12-24
 
-### Versión 1.0.0 — Production-Ready (guard_agent, releases y gobernanza)
+### Versión 1.0.0 — Production-Ready (6 fases)
 
-**Estado:** código completado ✅ · suite local **69 passed** ✅ · `ruff check .` limpio ✅ · `docker compose config` válido ✅.
+**Estado:** código completado ✅ · suite local **115 passed** ✅ · `ruff check .` limpio ✅ · `docker compose config` válido ✅.
 
-- `app/agent/agents/guard_agent.py` — validación de entrada/salida y prevención de Prompt Injection.
-- `app/agent/rails/input_rails.py` — detector `has_prompt_injection` con patrones.
-- `router_agent.py` — nueva intención `SECURITY_CHECK`; orquestación del guard en `harness.py`.
-- `scripts/release.sh` — helper de release (patch/minor/major + changelog + tag).
-- `.github/workflows/release.yml` — Release automático de tags `v*` con notas del changelog.
-- Tests: `tests/unit/test_guard.py` y ampliación de `tests/unit/test_agents.py`.
+#### Fase 1 — Prompts YAML + LLM Factory híbrida
+- `app/agent/prompts/prompts.yaml` — prompts estructurados con `role`, `description`, `instructions`, `constraints`, `output_format` (JSON Schema 2020-12) y `examples` para todos los roles (`system_rag`, `router`, `documentation`, `rag_agent`, `data_analysis`, `security`, `guard`).
+- `app/agent/prompts/loader.py` — cargador Pydantic v2 singleton con inyección de variables en runtime (`render_system_prompt(name, **variables)`).
+- `app/agent/llm_factory.py` — `LLMFactory` híbrida: `fallback`, `ollama`, `openai`, `deepseek` desde `.env` (`LLM_BASE_URL` / `LLM_API_KEY` / claves específicas).
+- `app/agent/llm.py` — nuevo proveedor `OpenAILLM` (Chat Completions vía httpx, streaming SSE, cliente inyectable para tests).
+
+#### Fase 2 — Orquestación multi-agente
+- `router_agent.py` — intención `SECURITY` (alias retrocompatible `SECURITY_CHECK`) y categorías `RAG_SEARCH`, `DOCUMENTATION`, `DATA_ANALYSIS`, `GENERAL_CHAT`.
+- `rag_agent.py` — síntesis RAG basada en evidencia + trazabilidad de tokens (`usage`).
+- `doc_agent.py` — detección del `kind` de documento solicitado (diagramas, manuales, gobernanza).
+- `guard_agent.py` — guardarraíles de entrada/salida y anti-Prompt Injection.
+- `harness.py` — flujo ReAct guiado por `RouterAgent` con `_route`, `_trace` y `_guard_agent_report`.
+
+#### Fase 3 — Pipeline RAG + DTO estándar
+- `docker-compose.yml` — servicio `chromadb` (puerto 8000) y `frontend` (8501).
+- `requirements.txt` — `chromadb`, `sentence-transformers`, `langchain-text-splitters`.
+- `document_loader.py`, `ingestion_skill.py`, `retriever_tool.py` — chunking ~500/overlap 50, embeddings, búsqueda top-K.
+- `app/schemas/message.py` — `IncomingMessageDTO` y `MessageChannel` (WhatsApp, Telegram, Web, n8n, API) para desacoplar el origen del mensaje.
+- `POST /api/v1/documents/ingest` — endpoint de ingesta.
+- `app/agent/token_usage.py` — estimación y trazabilidad de tokens por petición.
+
+#### Fase 4 — Documentación técnica y gobernanza
+- `documentation_skill.py` — diagramas Mermaid (`classDiagram`, `sequenceDiagram`), manual de usuario, manual de arquitectura y nuevo `governance_manual` con matriz anti-Prompt Injection, sanitización en `rails/` y control de costes de tokens.
+- `output_rails.py` — validación estructural de `sources`.
+
+#### Fase 5 — Streaming, Streamlit y releases
+- `app/api/v1/query.py` — `StreamingResponse` SSE cuando `stream=True` (eventos `sources`, `delta`, `usage`, `done`).
+- `frontend/main.py` — chat RAG con streaming e historial en `session_state`, subida de documentos y visor Mermaid renderizado (HTML/components).
+- `scripts/release.sh` — bump SemVer + actualización de `CHANGELOGS.md` y `STATUS_APP.md` + tag git.
+
+#### Fase 6 — Pruebas integrales (TDD)
+- `tests/integration/test_full_pipeline.py` — suite completa end-to-end.
+- Nuevos unit: `test_llm_factory.py`, `test_config.py`, `test_schemas.py`, `test_token_usage.py`; ampliados `test_prompts.py`, `test_agents.py`, `test_documentation_skill.py`.
+- `app/main.py` — `version=settings.app_version` (1.0.0).
+
+#### Documentación de arquitectura
+- `ARCHITECTURE.md` — documento de referencia legible por IA: diagrama de arquitectura y de clases (Mermaid), catálogo de funciones (entrada/salida/acciones/tests), estado funcional por componente, puntos no funcionales, configuración `.env`, comandos y roadmap de mejoras.
 
 ---
 

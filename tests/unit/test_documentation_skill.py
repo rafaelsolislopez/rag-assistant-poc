@@ -36,12 +36,30 @@ def test_sequence_diagram() -> None:
 def test_manuals_are_non_empty() -> None:
     """Todos los manuales deben generar contenido no vacío con título."""
     skill = DocumentationSkill()
-    kinds = ["user_manual", "architecture_manual", "testing_manual", "security_manual"]
+    kinds = [
+        "user_manual",
+        "architecture_manual",
+        "testing_manual",
+        "security_manual",
+        "governance_manual",
+    ]
 
     for kind in kinds:
         result = _run(skill.execute(kind=kind))
         assert result["title"]
         assert result["content"].strip()
+
+
+def test_governance_manual_contains_matrix_and_cost_traceability() -> None:
+    """El manual de gobernanza debe incluir la matriz anti-inyección y costes."""
+    skill = DocumentationSkill()
+    result = _run(skill.execute(kind="governance_manual"))
+
+    assert "Matriz de prevención de Prompt Injection" in result["content"]
+    assert "rails/" in result["content"]
+    assert "Trazabilidad de tokens" in result["content"]
+    assert "token_usage" in result["content"]
+    assert "|" in result["content"]  # contiene tablas
 
 
 def test_index_lists_kinds() -> None:

@@ -3,7 +3,8 @@
 Proporciona tres paneles:
 1. Chat interactivo con el endpoint `/api/v1/query` (con streaming SSE).
 2. Subida de documentos al endpoint `/api/v1/documents/ingest`.
-3. Consulta de la documentación técnica generada por el `DocumentationSkill`.
+3. Consulta de la documentación técnica generada por el `DocumentationSkill`,
+   incluido el visor de diagramas Mermaid (renderizado en el navegador).
 
 La URL de la API se configura con la variable de entorno `API_URL`.
 """
@@ -15,6 +16,7 @@ import os
 
 import requests
 import streamlit as st
+import streamlit.components.v1 as components
 
 API_URL = os.environ.get("API_URL", "http://localhost:8000").rstrip("/")
 
@@ -53,17 +55,58 @@ def stream_tokens(question: str):
                 data_lines.append(raw[len("data:") :].strip())
 
 
+def _extract_mermaid_code(content: str) -> str:
+    """Extrae el bloque Mermaid de un contenido Markdown con fences."""
+    for line in content.splitlines():
+        stripped = line.strip()
+        if stripped.startswith("classDiagram") or stripped.startswith("sequenceDiagram"):
+            return content
+    start = content.find("```mermaid")
+    if start == -1:
+        return ""
+    end = content.find("```", start + len("```mermaid"))
+    return content[start + len("```mermaid") : end].strip() if end != -1 else content
+
+
+def render_mermaid(code: str) -> None:
+    """Renderiza un diagrama Mermaid en el navegador vía HTML + mermaid.js."""
+    html = f"""
+    <html><body>
+      <script src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+      <script>
+        const code = {json.dumps(code)};
+        const el = document.createElement('div');
+        el.className = 'mermaid';
+        el.textContent = code;
+        document.body.appendChild(el);
+        mermaid.initialize({{ startOnLoad: true, theme: 'default' }});
+        mermaid.run();
+      </script>
+    </body></html>
+    """
+    components.html(html, height=520, scrolling=True)
+
+
 if page.startswith("\U0001f4ac"):
     st.header("Chat RAG")
     st.caption("La respuesta se muestra en streaming (Server-Sent Events).")
 
+    if "messages" not in st.session_state:
+        st.session_state.messages = []
+
+    for msg in st.session_state.messages:
+        with st.chat_message(msg["role"]):
+            st.markdown(msg["content"])
+
     question = st.chat_input("Escribe tu pregunta...")
     if question:
+        st.session_state.messages.append({"role": "user", "content": question})
         with st.chat_message("user"):
             st.markdown(question)
         with st.chat_message("assistant"):
             try:
-                st.write_stream(stream_tokens(question))
+                streamed = st.write_stream(stream_tokens(question))
+                st.session_state.messages.append({"role": "assistant", "content": streamed})
             except requests.HTTPError as exc:
                 st.error(f"Error de conexión con la API: {exc}")
 
@@ -100,6 +143,7 @@ else:
         "architecture_manual": "Manual de arquitectura y técnico",
         "testing_manual": "Manual de testing",
         "security_manual": "Manual de seguridad y gobernanza",
+        "governance_manual": "Manual de gobernanza agéntica",
         "all": "Documentación completa",
     }
     choice = st.selectbox(
@@ -114,7 +158,10 @@ else:
                 data = response.json()
                 st.subheader(data["title"])
                 if data["kind"] in ("class_diagram", "sequence_diagram"):
-                    st.code(data["content"], language="mermaid")
+                    st.caption("Diagrama Mermaid renderizado:")
+                    render_mermaid(_extract_mermaid_code(data["content"]))
+                    with st.expander("Ver código fuente Mermaid"):
+                        st.code(data["content"], language="mermaid")
                 else:
                     st.markdown(data["content"])
             except requests.HTTPError as exc:

@@ -8,7 +8,7 @@
 # Qué hace:
 #   1. Lee la versión actual desde app/core/constants.py (APP_VERSION).
 #   2. Incrementa según el bump (patch por defecto).
-#   3. Actualiza APP_VERSION en constants.py.
+#   3. Actualiza APP_VERSION en constants.py, .env.example y STATUS_APP.md.
 #   4. Registra la entrada en CHANGELOGS.md usando el ChangelogManager.
 #   5. Commitea y crea el tag git vX.Y.Z.
 #
@@ -40,9 +40,21 @@ esac
 NEW="$MAJOR.$MINOR.$PATCH"
 echo "Release: $CUR -> $NEW ($BUMP)"
 
-# 3. Actualizar constants.py
+# 3a. Actualizar constants.py
 sed -i "s/APP_VERSION = \"$CUR\"/APP_VERSION = \"$NEW\"/" app/core/constants.py
-echo "APP_VERSION actualizado a $NEW"
+echo "APP_VERSION actualizado a $NEW en app/core/constants.py"
+
+# 3b. Actualizar .env.example
+if [ -f .env.example ]; then
+  sed -i "s/^APP_VERSION=.*/APP_VERSION=$NEW/" .env.example
+  echo "APP_VERSION=$NEW actualizado en .env.example"
+fi
+
+# 3c. Actualizar STATUS_APP.md (marcador de versión)
+if [ -f STATUS_APP.md ]; then
+  sed -i "s|\*\*Versión:\*\* \`.*\`|\*\*Versión:\*\* \`$NEW\`|" STATUS_APP.md
+  echo "Versión actualizada a $NEW en STATUS_APP.md"
+fi
 
 # 4. Registrar en CHANGELOGS.md
 python -c "from app.core.changelog import ChangelogManager; ChangelogManager().record('$NEW', 'Release $NEW', ['Version $NEW release']); print('Changelog actualizado')"
