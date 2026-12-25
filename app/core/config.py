@@ -41,9 +41,19 @@ class Settings(BaseSettings):
     embedding_dim: int = 256
 
     # --- LLM (Fase 5/6) ---
-    llm_backend: str = "fallback"  # "fallback" | "ollama"
+    # Backend del proveedor de LLM: "fallback" | "ollama" | "openai".
+    # - "fallback": respuestas deterministas (dev/tests, sin servicios externos).
+    # - "ollama"  : servidor Ollama local/remoto (OLLAMA_BASE_URL).
+    # - "openai"  : proveedor Cloud OpenAI-compatible (OPENAI_API_KEY).
+    llm_backend: str = "fallback"
     llm_model: str = "llama3.2"
     ollama_base_url: str = "http://ollama:11434"
+
+    # --- LLM Cloud (OpenAI y endpoints compatibles) ---
+    openai_api_key: str | None = None  # OPENAI_API_KEY
+    openai_model: str = "gpt-4o-mini"
+    # Opcional: apunta a un endpoint OpenAI-compatible (p. ej. OpenRouter).
+    openai_base_url: str | None = None
 
     # --- Recuperación y orquestación ---
     retriever_top_k: int = DEFAULT_TOP_K

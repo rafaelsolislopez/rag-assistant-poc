@@ -15,17 +15,21 @@ from app.core.constants import (
     INTENT_DOCUMENTATION,
     INTENT_GENERAL_CHAT,
     INTENT_RAG_SEARCH,
-    INTENT_SECURITY_CHECK,
+    INTENT_SECURITY,
 )
 
 
 class Intent(str, Enum):
-    """Intenciones soportadas por el router."""
+    """Intenciones soportadas por el router.
+
+    `SECURITY_CHECK` se mantiene como alias retrocompatible de `SECURITY`.
+    """
 
     RAG_SEARCH = INTENT_RAG_SEARCH
     DOCUMENTATION = INTENT_DOCUMENTATION
     DATA_ANALYSIS = INTENT_DATA_ANALYSIS
-    SECURITY_CHECK = INTENT_SECURITY_CHECK
+    SECURITY = INTENT_SECURITY
+    SECURITY_CHECK = INTENT_SECURITY
     GENERAL_CHAT = INTENT_GENERAL_CHAT
 
 
@@ -77,7 +81,7 @@ class RouterAgent:
         if any(keyword in text for keyword in _DATA_KEYWORDS):
             return Intent.DATA_ANALYSIS
         if any(keyword in text for keyword in _SECURITY_KEYWORDS):
-            return Intent.SECURITY_CHECK
+            return Intent.SECURITY
         if any(marker in text for marker in _QUESTION_MARKERS):
             return Intent.RAG_SEARCH
         return Intent.GENERAL_CHAT

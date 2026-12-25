@@ -7,7 +7,7 @@ dispersos en el código.
 
 # --- Identidad y versionado ---
 APP_NAME = "RAG Assistant PoC"
-APP_VERSION = "0.2.0"
+APP_VERSION = "1.0.0"
 
 # --- Convenciones de nomenclatura de variables de entorno ---
 # Las variables se expresan en UPPER_SNAKE_CASE y, cuando corresponda,
@@ -24,7 +24,9 @@ DOCS_COLLECTION = "documents"
 INTENT_RAG_SEARCH = "RAG_SEARCH"
 INTENT_DOCUMENTATION = "DOCUMENTATION"
 INTENT_DATA_ANALYSIS = "DATA_ANALYSIS"
-INTENT_SECURITY_CHECK = "SECURITY_CHECK"
+INTENT_SECURITY = "SECURITY"
+# Alias retrocompatible de la intención de seguridad.
+INTENT_SECURITY_CHECK = INTENT_SECURITY
 INTENT_GENERAL_CHAT = "GENERAL_CHAT"
 
 # --- Retries ---

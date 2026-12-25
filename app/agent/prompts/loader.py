@@ -2,11 +2,13 @@
 
 Proporciona un gestor singleton (`get_prompt_loader`) que lee, valida y renderiza
 los prompts estructurados definidos en YAML (role, instructions, constraints,
-output_format y examples).
+output_format y examples), con soporte para inyectar variables en runtime
+(p. ej. ``{top_k}``, ``{collection}``).
 """
 
 from __future__ import annotations
 
+import re
 from functools import lru_cache
 from pathlib import Path
 
@@ -15,6 +17,7 @@ from pydantic import BaseModel, Field
 
 _PROMPTS_DIR = Path(__file__).parent
 DEFAULT_PROMPTS_FILE = _PROMPTS_DIR / "prompts.yaml"
+_VARIABLE_PATTERN = re.compile(r"\{([A-Za-z_][A-Za-z0-9_]*)\}")
 
 
 class PromptSpec(BaseModel):
@@ -57,8 +60,26 @@ class PromptLoader:
             raise KeyError(f"Prompt '{name}' no encontrado en {self._path}")
         return data.prompts[name]
 
-    def render_system_prompt(self, name: str) -> str:
-        """Compone el texto del System Prompt a partir de sus secciones."""
+    @staticmethod
+    def _inject(text: str, variables: dict[str, object]) -> str:
+        """Sustituye `{variable}` en el texto sin romper claves JSON/YAML (`{ id }`)."""
+
+        def _replace(match: re.Match[str]) -> str:
+            name = match.group(1)
+            value = variables.get(name)
+            if value is not None:
+                return str(value)
+            return match.group(0)
+
+        if not variables:
+            return text
+        return _VARIABLE_PATTERN.sub(_replace, text)
+
+    def render_system_prompt(self, name: str, **variables: object) -> str:
+        """Compone el texto del System Prompt a partir de sus secciones.
+
+        Permite inyectar variables en runtime mediante marcadores ``{nombre}``.
+        """
         spec = self.get_prompt(name)
         parts: list[str] = []
         if spec.description:
@@ -73,7 +94,8 @@ class PromptLoader:
             import json
 
             parts.append(f"Formato de salida:\n{json.dumps(spec.output_format, ensure_ascii=False)}")
-        return "\n\n".join(parts)
+        joined = "\n\n".join(parts)
+        return self._inject(joined, variables)
 
 
 @lru_cache

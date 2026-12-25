@@ -12,6 +12,7 @@ from typing import Any
 
 from app.agent.llm import LLMProvider, get_llm_provider
 from app.agent.prompts.rag_prompts import build_rag_prompt
+from app.agent.token_usage import compute_usage
 from app.agent.tools.retriever_tool import search_vector_store
 from app.core.config import get_settings
 from app.core.constants import INTENT_RAG_SEARCH
@@ -33,10 +34,12 @@ class RAGAgent:
         top_k: int | None = None,
         llm: LLMProvider | None = None,
         max_retries: int = 2,
+        intent: str = INTENT_RAG_SEARCH,
     ) -> None:
         self._top_k = top_k if top_k is not None else get_settings().retriever_top_k
         self._llm = llm or get_llm_provider()
         self._max_retries = max_retries
+        self._intent = intent
 
     async def run(self, query: str) -> dict[str, Any]:
         """Ejecuta el bucle RAG y devuelve una respuesta fundamentada con fuentes."""
@@ -45,11 +48,13 @@ class RAGAgent:
             context = [c["text"] for c in chunks]
             prompt = build_rag_prompt(query, context)
             answer = await self._invoke_llm_with_retries(prompt, context)
+            usage = compute_usage(prompt, answer)
             return {
                 "status": "ok",
                 "answer": answer,
                 "sources": [format_source(c) for c in chunks],
-                "intent": INTENT_RAG_SEARCH,
+                "intent": self._intent,
+                "usage": usage.to_dict(),
             }
         except Exception as exc:
             logger.exception("El LLM no respondió tras %d reintentos.", self._max_retries)
@@ -62,8 +67,13 @@ class RAGAgent:
         yield {"event": "sources", "data": [format_source(c) for c in chunks]}
 
         prompt = build_rag_prompt(query, context)
+        tokens: list[str] = []
         async for token in self._llm.stream(prompt, context):
+            tokens.append(token)
             yield {"event": "delta", "data": token}
+        answer = "".join(tokens)
+        usage = compute_usage(prompt, answer)
+        yield {"event": "usage", "data": usage.to_dict()}
         yield {"event": "done", "data": "[DONE]"}
 
     async def _invoke_llm_with_retries(self, prompt: str, context: list[str]) -> str:
