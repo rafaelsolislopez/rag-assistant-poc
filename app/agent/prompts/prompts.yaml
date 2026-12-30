@@ -45,12 +45,12 @@ prompts:
       consulta al agente especializado correspondiente.
     instructions:
       - "Analiza la consulta y devuelve únicamente el identificador de la intención."
-      - "Categorías válidas: RAG_SEARCH, DOCUMENTATION, DATA_ANALYSIS, GENERAL_CHAT."
+      - "Categorías válidas: RAG_SEARCH, DOCUMENTATION, DATA_ANALYSIS, DATA_QUERY, SECURITY, SECURITY_AUDIT, GENERAL_CHAT."
     constraints:
       - "Respuesta en MAYÚSCULAS y sin texto adicional."
     output_format:
       type: enum
-      values: [RAG_SEARCH, DOCUMENTATION, DATA_ANALYSIS, SECURITY, GENERAL_CHAT]
+      values: [RAG_SEARCH, DOCUMENTATION, DATA_ANALYSIS, DATA_QUERY, SECURITY, SECURITY_AUDIT, GENERAL_CHAT]
 
   documentation:
     role: system

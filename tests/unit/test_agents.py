@@ -33,6 +33,28 @@ def test_router_has_security_alias() -> None:
     assert Intent.SECURITY.value == "SECURITY"
 
 
+def test_router_has_security_audit_alias() -> None:
+    """`Intent.SECURITY_AUDIT` (v1.0) se enruta a la ruta canónica SECURITY."""
+    assert Intent.SECURITY_AUDIT == Intent.SECURITY
+    assert Intent.SECURITY_AUDIT.value == "SECURITY"
+
+
+def test_router_has_data_query_alias() -> None:
+    """`Intent.DATA_QUERY` (v1.0) se enruta a la ruta canónica DATA_ANALYSIS."""
+    assert Intent.DATA_QUERY == Intent.DATA_ANALYSIS
+    assert Intent.DATA_QUERY.value == "DATA_ANALYSIS"
+
+
+def test_router_classifies_security_audit_keyword() -> None:
+    """La consulta 'auditoría de seguridad' debe enrutarse a la ruta SECURITY."""
+    assert RouterAgent().classify("auditoría de seguridad de los guardarraíles") == Intent.SECURITY
+
+
+def test_router_classifies_data_query_keyword() -> None:
+    """Una 'data query' debe enrutarse a la ruta de análisis de datos."""
+    assert RouterAgent().classify("data query de ventas del último trimestre") == Intent.DATA_ANALYSIS
+
+
 def test_router_classifies_general_chat() -> None:
     assert RouterAgent().classify("hola") == Intent.GENERAL_CHAT
 

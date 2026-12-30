@@ -17,12 +17,12 @@
 
 | Comprobación | Resultado | Fecha |
 |---|---|---|
-| `pytest -v` (suite completa) | ✅ **115 passed** | hoy |
+| `pytest -v` (suite completa) | ✅ **122 passed** | hoy |
 | `pytest -m unit` | ✅ (unit) | hoy |
 | `pytest -m integration` | ✅ (integration) | hoy |
 | `ruff check .` | ✅ **All checks passed!** | hoy |
-| `docker compose config --quiet` | ✅ **exit 0** (YAML válido) | hoy |
-| `docker-compose exec api pytest -v` | ⏳ **No ejecutable** — daemon de Docker inactivo (requiere reiniciar el equipo para activar WSL2). El CLI existe (Docker 29.10.2) pero el motor no responde. La suite se validó localmente (Python 3.12.10). | — |
+| YAML de compose (`docker-compose.yml` + `docker-compose.demo.yml`) | ✅ parseo válido (pyyaml) | hoy |
+| `pytest -v` **en contenedor** (`docker-compose exec api pytest -v`) | ⏳ **Pendiente** — motor Docker en activación (ver sección 6). La suite se validó localmente (Python 3.12.10). | — |
 
 > Nota: los tests se ejecutaron **localmente** (Python 3.12.10, `.venv`). La
 > ejecución dentro del contenedor queda **pendiente** hasta activar el motor Docker.
@@ -66,7 +66,7 @@
 | Componente | Estado | ¿Funciona? | Tests |
 |---|---|---|---|
 | `harness.py` — orquestación Router + ReAct + guard + reintentos | ✅ | ✅ Sí | ✅ `test_agent`, `test_full_flow` |
-| `agents/router_agent.py` — intenciones (RAG_SEARCH, DOCUMENTATION, DATA_ANALYSIS, SECURITY_CHECK, GENERAL_CHAT) | ✅ | ✅ Sí | ✅ `test_agents` |
+| `agents/router_agent.py` — intenciones (RAG_SEARCH, DOCUMENTATION, DATA_ANALYSIS/DATA_QUERY, SECURITY/SECURITY_CHECK/SECURITY_AUDIT, GENERAL_CHAT) | ✅ | ✅ Sí | ✅ `test_agents` |
 | `agents/rag_agent.py` — búsqueda/síntesis RAG | ✅ | ✅ Sí | ✅ |
 | `agents/doc_agent.py` — documentación | ✅ | ✅ Sí | ✅ |
 | `agents/guard_agent.py` — validación entrada/salida + anti-prompt-injection | ✅ | ✅ Sí | ✅ `test_guard` |
@@ -83,7 +83,7 @@
 | `prompts/rag_prompts.py` — `SYSTEM_RAG_PROMPT` + `build_rag_prompt` | ✅ | ✅ | ✅ |
 | `mcp/` | 🟡 | ❌ | ❌ |
 | `llm.py` — `LLMProvider` (Fallback / Ollama / OpenAI) | ✅ | ✅ (Fallback por defecto) | ✅ `test_llm_factory` |
-| `llm_factory.py` — `LLMFactory` híbrida (fallback/ollama/openai/deepseek) | ✅ | ✅ | ✅ `test_llm_factory` |
+| `llm_factory.py` — `LLMFactory` híbrida (fallback/ollama/openai/deepseek, `OLLAMA_API_KEY` opcional) | ✅ | ✅ | ✅ `test_llm_factory` |
 | `token_usage.py` — trazabilidad de tokens por petición | ✅ | ✅ | ✅ `test_token_usage` |
 | `schemas/message.py` — `IncomingMessageDTO` + `MessageChannel` | ✅ | ✅ | ✅ `test_schemas` |
 
@@ -101,6 +101,7 @@
 |---|---|---|---|
 | `Dockerfile` (multietapa 3.12-slim) | ✅ | ⚠️ build no verificado en esta máquina | — |
 | `docker-compose.yml` (api, chromadb, frontend, prometheus, grafana) | ✅ | ✅ `config` válido | engine no activo localmente |
+| `docker-compose.demo.yml` (postgres + mongo + api + frontend) | ✅ | ✅ YAML válido (pyyaml) | demo comercial PYME; seed en `scripts/init.sql` + `scripts/init-mongo.js` |
 | `requirements.txt` | ✅ | ✅ | incluye chromadb, sentence-transformers, langchain-text-splitters, pyyaml, pypdf |
 | `.github/workflows/ci.yml` (ruff + pytest + docker build) | ✅ | ✅ (CI/GitHub) | — |
 | `.github/workflows/release.yml` (Release de tags `v*`) | ✅ | ✅ (CI/GitHub) | — |
@@ -121,6 +122,8 @@
 11. **Seguridad agéntica** — `guard_agent` + detección de prompt injection en `input_rails` + validación de `sources` en `output_rails`.
 12. **CI/CD y releases** — workflows de CI y Release, helper de release que actualiza `CHANGELOGS.md` y `STATUS_APP.md`.
 13. **Documentación de arquitectura** — `ARCHITECTURE.md` (diagramas Mermaid, catálogo de funciones con entrada/salida/tests, estado funcional y roadmap).
+14. **Entorno demo comercial (PYME)** — `docker-compose.demo.yml` con PostgreSQL 16 y MongoDB 7 sembrados con datos dummy de `stock`, `pedidos` y `facturas` (`scripts/init.sql` + `scripts/init-mongo.js`), más API y frontend para la demo completa.
+15. **LLM Factory: `OLLAMA_API_KEY`** — auth Bearer opcional para servidores Ollama privados (prioridad de `LLM_API_KEY` compartida) e intenciones normativas `SECURITY_AUDIT`/`DATA_QUERY` con prioridad fail-closed del enrutado de seguridad.
 11. **CRUD REST** de items y endpoints de salud/saludo.
 
 ---
@@ -129,7 +132,7 @@
 
 | Pendiente / limitación | Estado | Impacto |
 |---|---|---|
-| **Motor Docker no activo** (daemon inactivo, WSL2 requiere reinicio) | ⏳ | Impide `docker-compose up` y la verificación en contenedor |
+| **Motor Docker en activación (WSL2)** | 🟡 | Ver sección 6. `VirtualMachinePlatform` ✅ habilitada; **falta 2º reinicio** para aplicar `Microsoft-Windows-Subsystem-Linux` + `HypervisorPlatform` (script elevado ya lanzado). Impide `docker-compose up` y la verificación en contenedor. |
 | **Backends "reales" no ejercitados** | 🟡 | ChromaDB, sentence-transformers y Ollama están definidos, pero el código usa por defecto `memory` + `hash` + `FallbackLLM`. No se ha verificado la integración real con esos servicios. |
 | **MCP (`app/agent/mcp/`)** | 🟡 | Solo docstring/placeholder; sin clientes implementados. |
 | **Agente de análisis de datos** | 🟡 | La intención `DATA_ANALYSIS` existe, pero enruta al `RAGAgent` (no hay agente analítico dedicado). |
@@ -143,17 +146,18 @@
 ## 5. Estado de Git
 
 El repositorio está en `main`. Hay **cambios sin commitear** correspondientes a la
-implementación de la v1.0.0 (6 fases):
+implementación de la v1.0.0 (6 fases) y a los complementos del 2026-12-30:
 
-- Nuevos: `app/agent/llm_factory.py`, `app/agent/token_usage.py`, `app/schemas/`,
-  `ARCHITECTURE.md`,
-  `tests/unit/test_llm_factory.py`, `tests/unit/test_config.py`, `tests/unit/test_schemas.py`,
-  `tests/unit/test_token_usage.py`.
-- Modificados: `app/agent/llm.py`, `app/agent/harness.py`, `app/agent/agents/*`,
-  `app/agent/prompts/*`, `app/agent/skills/documentation_skill.py`, `app/agent/rails/output_rails.py`,
-  `app/core/config.py`, `app/core/constants.py`, `app/main.py`, `app/api/v1/schemas.py`,
-  `docker-compose.yml`, `.env.example`, `pyproject.toml`, `frontend/main.py`,
-  `scripts/release.sh`, `tests/integration/test_full_pipeline.py`, `CHANGELOGS.md`, `STATUS_APP.md`.
+- Nuevos: `docker-compose.demo.yml`, `scripts/init.sql`, `scripts/init-mongo.js`.
+- Modificados: `app/core/config.py` (`OLLAMA_API_KEY`), `app/core/constants.py`
+  (aliases `SECURITY_AUDIT`/`DATA_QUERY`), `app/agent/llm.py` y `llm_factory.py`
+  (auth Bearer Ollama), `app/agent/agents/router_agent.py` (prioridad fail-closed),
+  `app/agent/prompts/prompts.yaml`, `.env.example`, `README.md`, `CHANGELOGS.md`,
+  `STATUS_APP.md`, `tests/unit/test_agents.py`, `tests/unit/test_llm_factory.py`.
+
+> Los artefactos locales de diagnóstico (`.diag.txt`, `.docker-check.txt`) se
+> eliminaron del directorio raíz. El log de activación de Windows
+> (`.wsl-feature-enable.log`) queda fuera de Git por el patrón `*.log`.
 
 Últimos commits:
 ```
@@ -164,12 +168,33 @@ d6a20d1 ulti-agent
 
 ---
 
-## 6. Conclusión
+## 6. Bitácora — Activación del motor Docker (WSL2)
 
-- **El código está funcional y la suite pasa al 100% en local (115 tests).**
-- **`ruff check .` limpio** y `docker compose config` válido.
-- **Pendientes principales**: activar el motor Docker (reinicio WSL2) para la
-  verificación en contenedor (`docker-compose exec api pytest -v`), ejercitar los
-  backends reales (ChromaDB / sentence-transformers / Ollama / OpenAI) e implementar MCP.
+Trabajo de activación del motor de Docker (backend WSL2) realizado el **2026-12-30**;
+bloqueante para la verificación TDD dentro del contenedor (Fase 5).
+
+| Paso | Acción | Resultado |
+|---|---|---|
+| 1 | `docker version` inicial | ❌ Daemon inactivo — `npipe://./pipe/dockerDesktopLinuxEngine` no encontrado |
+| 2 | `Enable-WindowsOptionalFeature -FeatureName VirtualMachinePlatform` | ⚠️ Rechazado: **requiere elevación (UAC)** |
+| 3 | `wsl --status` | ❌ *"WSL2 no se puede iniciar porque la virtualización no está habilitada"* — sin distros instaladas |
+| 4 | UAC elevado 1 (`wsl --install --no-distribution` + `VirtualMachinePlatform`) + **reinicio** | ✅ `VirtualMachinePlatform` = **1 (Habilitada)** · `HypervisorPresent=True` · Docker Desktop arranca |
+| 5 | Diagnóstico de características (CIM, no elevado) | ⚠️ **Causa raíz**: `Microsoft-Windows-Subsystem-Linux` = **2 (Deshabilitada)** y `HypervisorPlatform` = 2 → WSL no arranca, el backend `docker-desktop` no se crea y el daemon cuelga |
+| 6 | UAC elevado 2 (`.wsl-feature-fix.ps1`): habilitar `Microsoft-Windows-Subsystem-Linux` + `HypervisorPlatform` + `wsl --install --no-distribution` | ⏳ Script lanzado; **pendiente de aceptar el UAC y 2º reinicio** |
+| 7 | `docker compose up --build -d` + `docker compose exec api pytest -v` + `docker compose -f docker-compose.demo.yml up --build -d` | ⏳ Pendiente (tras el 2º reinicio) |
+
+> **Nota de build**: la imagen `api` instala `chromadb` + `sentence-transformers`
+> vía pip dentro del Dockerfile; la primera compilación puede tardar **5–15 minutos**.
+
+---
+
+## 7. Conclusión
+
+- **El código está funcional y la suite pasa al 100% en local (122 tests).**
+- **`ruff check .` limpio** y los YAML de compose (principal + demo) válidos.
+- **Pendientes principales**: completar la activación del motor Docker (2º
+  reinicio WSL2, ver sección 6) y ejecutar la verificación en contenedor
+  (`docker-compose exec api pytest -v`), ejercitar los backends reales
+  (ChromaDB / sentence-transformers / Ollama / OpenAI) e implementar MCP.
 - Para publicar el release: `./scripts/release.sh patch` actualizará `APP_VERSION`,
-  `CHANGELOGS.md`, `STATUS_APP.md` y creará el tag `v1.0.0`.
+  `CHANGELOGS.md`, `STATUS_APP.md` y creará el tag `v1.0.1`.

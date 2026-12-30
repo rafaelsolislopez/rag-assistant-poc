@@ -57,6 +57,8 @@ class Settings(BaseSettings):
 
     # --- Ollama ---
     ollama_base_url: str = "http://ollama:11434"
+    # API Key opcional para Ollama (Bearer token cuando el servidor requiere auth).
+    ollama_api_key: str | None = None  # OLLAMA_API_KEY
 
     # --- LLM Cloud: OpenAI (y endpoints compatibles) ---
     openai_api_key: str | None = None  # OPENAI_API_KEY

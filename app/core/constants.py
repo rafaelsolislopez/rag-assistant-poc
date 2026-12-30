@@ -27,6 +27,10 @@ INTENT_DATA_ANALYSIS = "DATA_ANALYSIS"
 INTENT_SECURITY = "SECURITY"
 # Alias retrocompatible de la intención de seguridad.
 INTENT_SECURITY_CHECK = INTENT_SECURITY
+# Alias normativo v1.0: auditoría de seguridad agéntica (misma ruta que SECURITY).
+INTENT_SECURITY_AUDIT = INTENT_SECURITY
+# Alias normativo v1.0: consulta de datos (misma ruta que DATA_ANALYSIS).
+INTENT_DATA_QUERY = INTENT_DATA_ANALYSIS
 INTENT_GENERAL_CHAT = "GENERAL_CHAT"
 
 # --- Retries ---

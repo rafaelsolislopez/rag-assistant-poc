@@ -4,6 +4,38 @@
 > Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y [Versionado Semántico](https://semver.org/lang/es/).
 > Fichero único: unifica el histórico de cambios (lo ya hecho), el estado y el backlog de pendientes.
 
+## [Unreleased] — 2026-12-30
+
+### Complementos v1.0.0 — Entorno demo + OLLAMA_API_KEY + intenciones normativas
+
+**Estado:** código completado ✅ · suite local **122 passed** ✅ · `ruff check .` limpio ✅ · YAML de compose válido ✅.
+
+#### Entorno de demostración comercial (PYMEs)
+- `docker-compose.demo.yml` — stack demo autocontenido: `postgres` (16-alpine, stock/pedidos/facturas) y `mongo` (7) sembrados con datos dummy, más `api` y `frontend` para la demo completa.
+- `scripts/init.sql` — seed SQL de PostgreSQL: esquema (`stock`, `pedidos`, `facturas`) + 10 registros por tabla con datos realistas de PYME.
+- `scripts/init-mongo.js` — seed equivalente de MongoDB (colecciones `stock`, `pedidos`, `facturas`).
+
+#### LLM Factory — Ollama con autenticación
+- `app/core/config.py` y `.env.example` — nueva variable `OLLAMA_API_KEY` (Bearer token opcional para servidores Ollama privados).
+- `app/agent/llm.py` — `OllamaLLM` admite `api_key` (cabecera `Authorization: Bearer`) y `http_client` inyectable para tests.
+- `app/agent/llm_factory.py` — la fábrica prioriza `LLM_API_KEY` compartida sobre `OLLAMA_API_KEY`; `describe()` informa del modo de auth (`bearer`/`none`).
+
+#### Enrutado agéntico — intenciones normativas v1.0
+- `app/core/constants.py` y `app/agent/agents/router_agent.py` — aliases `SECURITY_AUDIT` (→ `SECURITY`) y `DATA_QUERY` (→ `DATA_ANALYSIS`) + keywords de clasificación ("auditoría de seguridad", "data query", "consulta de datos", …).
+- `router_agent.py` — prioridad **fail-closed**: la detección de seguridad antecede a la documentación.
+- `app/agent/prompts/prompts.yaml` — `output_format` del router ampliado con `SECURITY_AUDIT` y `DATA_QUERY`.
+
+#### Tests (TDD)
+- 7 tests nuevos: aliases y keywords del router, `OLLAMA_API_KEY` (específica y compartida), `describe().auth` y cabecera Bearer de `OllamaLLM`. **Suite: 122 passed.**
+
+#### Infraestructura — Activación del motor Docker (WSL2)
+- Diagnóstico y resolución del bloqueo del motor Docker en la máquina de desarrollo (ver `STATUS_APP.md` §6).
+- `VirtualMachinePlatform` habilitada tras el 1er reinicio (`HypervisorPresent=True`, Docker Desktop ya arranca).
+- **Causa raíz identificada**: `Microsoft-Windows-Subsystem-Linux` y `HypervisorPlatform` deshabilitadas → WSL2 (backend `docker-desktop`) no podía iniciar y el daemon quedaba colgado.
+- Script elevado `wsl-feature-fix.ps1` lanzado para habilitar ambas características + `wsl --install --no-distribution` → **pendiente del 2º reinicio** para la verificación en contenedor (`docker compose exec api pytest -v` y validación del entorno demo).
+
+---
+
 ## [1.0.0] — 2026-12-24
 
 ### Versión 1.0.0 — Production-Ready (6 fases)

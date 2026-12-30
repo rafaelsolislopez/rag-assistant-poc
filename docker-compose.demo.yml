@@ -1,0 +1,102 @@
+# ============================================================================
+# docker-compose.demo.yml — Entorno de demostración comercial para PYMEs.
+#
+# Levanta un stack autocontenido para demostraciones comerciales:
+#   - postgres (Puerto 5432): tablas stock, pedidos y facturas con datos dummy
+#     cargados automáticamente desde scripts/init.sql.
+#   - mongo    (Puerto 27017): colecciones stock, pedidos y facturas con datos
+#     dummy cargados desde scripts/init-mongo.js.
+#   - api      (Puerto 8000):  API del RAG Assistant (backends en memoria para
+#     que la demo no dependa de ChromaDB/Ollama en el equipo del cliente).
+#   - frontend (Puerto 8501):  interfaz Streamlit conectada a la API.
+#
+# Uso:
+#   docker compose -f docker-compose.demo.yml up --build -d
+#   # Inspección de los datos dummy:
+#   docker compose -f docker-compose.demo.yml exec postgres psql -U demo -d pymes_demo \
+#     -c "SELECT * FROM pedidos ORDER BY order_id;"
+#   docker compose -f docker-compose.demo.yml exec mongo mongosh -u demo -p demo \
+#     --authenticationDatabase pymes_demo pymes_demo --eval "db.stock.find().limit(3)"
+#   # Consulta al asistente RAG:
+#   curl -X POST http://localhost:8000/api/v1/query \
+#        -H "Content-Type: application/json" \
+#        -d '{"question": "¿qué pedidos hay pendientes?"}'
+# ============================================================================
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: rag-assistant-demo-postgres
+    environment:
+      POSTGRES_USER: demo
+      POSTGRES_PASSWORD: demo
+      POSTGRES_DB: pymes_demo
+    ports:
+      - "5432:5432"
+    volumes:
+      # El script de seed se ejecuta solo en el primer arranque (initdb).
+      - ./scripts/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - postgres_demo_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U demo -d pymes_demo"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  mongo:
+    image: mongo:7
+    container_name: rag-assistant-demo-mongo
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: demo
+      MONGO_INITDB_ROOT_PASSWORD: demo
+      MONGO_INITDB_DATABASE: pymes_demo
+    ports:
+      - "27017:27017"
+    volumes:
+      - ./scripts/init-mongo.js:/docker-entrypoint-initdb.d/init-mongo.js:ro
+      - mongo_demo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: rag-assistant-demo-api
+    ports:
+      - "8000:8000"
+    environment:
+      - ENVIRONMENT=demo
+      - VECTOR_STORE_BACKEND=memory
+      - EMBEDDING_BACKEND=hash
+      - LLM_BACKEND=fallback
+      # DSNs de los datos de demostración (para scripts/consultas de la demo).
+      - DEMO_POSTGRES_DSN=postgresql://demo:demo@postgres:5432/pymes_demo
+      - DEMO_MONGO_DSN=mongodb://demo:demo@mongo:27017/pymes_demo
+    depends_on:
+      postgres:
+        condition: service_healthy
+      mongo:
+        condition: service_healthy
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: rag-assistant-demo-frontend
+    ports:
+      - "8501:8501"
+    environment:
+      - API_URL=http://api:8000
+    depends_on:
+      - api
+    restart: unless-stopped
+
+volumes:
+  postgres_demo_data:
+  mongo_demo_data:

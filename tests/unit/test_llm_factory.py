@@ -89,11 +89,64 @@ def test_factory_unknown_backend_raises() -> None:
         LLMFactory(_settings(llm_backend="gemini")).create()
 
 
-def test_factory_describe_reports_backend() -> None:
-    """`describe()` devuelve el descriptor del backend activo."""
-    desc = LLMFactory(_settings(llm_backend="ollama", llm_base_url="http://vm:11434")).describe()
+def test_factory_ollama_with_api_key() -> None:
+    """`ollama` con `OLLAMA_API_KEY` crea `OllamaLLM` con autenticación Bearer."""
+    settings = _settings(
+        llm_backend="ollama",
+        ollama_base_url="http://ollama-vm:11434",
+        ollama_api_key="ok-ollama",
+    )
+    provider = LLMFactory(settings).create()
+    assert isinstance(provider, OllamaLLM)
+    assert provider._api_key == "ok-ollama"
+
+
+def test_factory_ollama_shared_key_wins() -> None:
+    """La `LLM_API_KEY` compartida tiene prioridad sobre `OLLAMA_API_KEY`."""
+    settings = _settings(
+        llm_backend="ollama",
+        llm_base_url="http://vm:11434",
+        llm_api_key="sk-shared",
+        ollama_api_key="ok-ollama",
+    )
+    provider = LLMFactory(settings).create()
+    assert isinstance(provider, OllamaLLM)
+    assert provider._api_key == "sk-shared"
+
+
+def test_factory_describe_reports_ollama_auth() -> None:
+    """`describe()` debe informar de si el backend Ollama usa autenticación."""
+    desc = LLMFactory(
+        _settings(llm_backend="ollama", ollama_api_key="ok-ollama", llm_base_url="http://vm:11434")
+    ).describe()
     assert desc["backend"] == "ollama"
-    assert desc["base_url"] == "http://vm:11434"
+    assert desc["auth"] == "bearer"
+    assert LLMFactory(_settings(llm_backend="ollama")).describe()["auth"] == "none"
+
+
+def test_ollama_llm_sends_bearer_token() -> None:
+    """`OllamaLLM` debe enviar `Authorization: Bearer` cuando hay API key."""
+    captured: dict = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured["auth"] = request.headers.get("Authorization")
+        captured["url"] = str(request.url)
+        return httpx.Response(200, json={"response": "ok"})
+
+    client = httpx.AsyncClient(transport=httpx.MockTransport(handler))
+    llm = OllamaLLM(
+        base_url="http://ollama:11434",
+        model="llama3.2",
+        api_key="k-secret",
+        http_client=client,
+    )
+
+    async def _run() -> str:
+        return await llm.generate("hola")
+
+    assert asyncio.run(_run()) == "ok"
+    assert captured["auth"] == "Bearer k-secret"
+    assert captured["url"] == "http://ollama:11434/api/generate"
 
 
 async def _openai_generate_with_transport(settings, chunks) -> OpenAILLM:

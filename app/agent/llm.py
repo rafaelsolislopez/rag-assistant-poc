@@ -47,27 +47,59 @@ class FallbackLLM(LLMProvider):
 
 
 class OllamaLLM(LLMProvider):
-    """Cliente de Ollama (API HTTP local), para generación y streaming."""
+    """Cliente de Ollama (API HTTP local), para generación y streaming.
 
-    def __init__(self, base_url: str, model: str) -> None:
+    Soporta autenticación opcional mediante `api_key` (Bearer token) para
+    servidores privados que la exijan, y un `http_client` inyectable para tests
+    (p. ej. ``httpx.MockTransport``).
+    """
+
+    def __init__(
+        self,
+        base_url: str,
+        model: str,
+        api_key: str | None = None,
+        *,
+        http_client: httpx.AsyncClient | None = None,
+    ) -> None:
         self._base_url = base_url.rstrip("/")
         self._model = model
+        self._api_key = api_key
+        # Cliente inyectable para tests (p. ej. httpx.MockTransport).
+        self._http_client = http_client
+
+    @asynccontextmanager
+    async def _session(self) -> AsyncIterator[httpx.AsyncClient]:
+        """Devuelve el cliente inyectado o crea uno por llamada."""
+        if self._http_client is not None:
+            yield self._http_client
+        else:
+            async with httpx.AsyncClient(timeout=120.0) as client:
+                yield client
+
+    def _headers(self) -> dict[str, str]:
+        """Cabeceras HTTP; añade Bearer token cuando hay `api_key`."""
+        if self._api_key:
+            return {"Authorization": f"Bearer {self._api_key}"}
+        return {}
 
     async def generate(self, prompt: str, context: list[str] | None = None) -> str:
-        async with httpx.AsyncClient(timeout=120.0) as client:
+        async with self._session() as client:
             response = await client.post(
                 f"{self._base_url}/api/generate",
                 json={"model": self._model, "prompt": prompt, "stream": False},
+                headers=self._headers(),
             )
             response.raise_for_status()
             return response.json().get("response", "")
 
     async def stream(self, prompt: str, context: list[str] | None = None) -> AsyncIterator[str]:
-        async with httpx.AsyncClient(timeout=120.0) as client:
+        async with self._session() as client:
             async with client.stream(
                 "POST",
                 f"{self._base_url}/api/generate",
                 json={"model": self._model, "prompt": prompt, "stream": True},
+                headers=self._headers(),
             ) as response:
                 response.raise_for_status()
                 async for line in response.aiter_lines():

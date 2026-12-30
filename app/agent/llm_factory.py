@@ -5,7 +5,8 @@ capa agéntica:
 
 - ``LLM_BACKEND=openai``   → ``OpenAILLM`` (usa ``OPENAI_API_KEY`` o ``LLM_API_KEY``).
 - ``LLM_BACKEND=deepseek`` → ``OpenAILLM`` contra DeepSeek (``DEEPSEEK_API_KEY`` o ``LLM_API_KEY``).
-- ``LLM_BACKEND=ollama``   → ``OllamaLLM`` (``LLM_BASE_URL`` / ``OLLAMA_BASE_URL``).
+- ``LLM_BACKEND=ollama``   → ``OllamaLLM`` (``LLM_BASE_URL`` / ``OLLAMA_BASE_URL``,
+  con auth opcional vía ``OLLAMA_API_KEY`` o la ``LLM_API_KEY`` compartida).
 - ``LLM_BACKEND=fallback`` → ``FallbackLLM`` (determinista, dev/tests).
 
 Expone ``LLMFactory`` (inyectable) y la función singleton ``build_llm_provider``.
@@ -44,6 +45,7 @@ class LLMFactory:
                 base_url=self._shared_base_url(self._settings.ollama_base_url)
                 or self._settings.ollama_base_url,
                 model=self._settings.llm_model,
+                api_key=self._settings.llm_api_key or self._settings.ollama_api_key,
             )
         if backend == "openai":
             return self._build_openai(
@@ -93,6 +95,7 @@ class LLMFactory:
                 self._shared_base_url(self._settings.ollama_base_url)
                 or self._settings.ollama_base_url
             )
+            desc["auth"] = "bearer" if (self._settings.llm_api_key or self._settings.ollama_api_key) else "none"
         if backend == "openai":
             desc["model"] = self._settings.openai_model
             desc["base_url"] = self._shared_base_url(self._settings.openai_base_url)
