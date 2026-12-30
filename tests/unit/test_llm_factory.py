@@ -11,7 +11,7 @@ import json
 import httpx
 import pytest
 
-from app.agent.llm import FallbackLLM, OllamaLLM, OpenAILLM
+from app.agent.llm import FallbackLLM, LLMProvider, OllamaLLM, OpenAILLM
 from app.agent.llm_factory import LLMFactory
 from app.core.config import Settings
 
@@ -42,6 +42,24 @@ def test_factory_defaults_to_fallback() -> None:
     """Con `llm_backend` por defecto debe devolver `FallbackLLM`."""
     provider = LLMFactory(_settings()).create()
     assert isinstance(provider, FallbackLLM)
+
+
+def test_every_backend_satisfies_provider_contract() -> None:
+    """Cualquier backend (Cloud u Ollama) debe cumplir el contrato `LLMProvider`.
+
+    Garantiza que la conmutación entre proveedores no rompe la interfaz que
+    consume la capa agéntica (`generate`/`stream`).
+    """
+    providers = [
+        LLMFactory(_settings()).create(),
+        LLMFactory(_settings(llm_backend="ollama", ollama_base_url="http://ollama:11434")).create(),
+        LLMFactory(_settings(llm_backend="openai", openai_api_key="sk-test", llm_base_url="http://gw/v1")).create(),
+        LLMFactory(_settings(llm_backend="deepseek", deepseek_api_key="sk-deep")).create(),
+    ]
+    assert len(providers) == 4
+    for provider in providers:
+        assert isinstance(provider, LLMProvider)
+        assert callable(provider.generate) and callable(provider.stream)
 
 
 def test_factory_selects_ollama() -> None:

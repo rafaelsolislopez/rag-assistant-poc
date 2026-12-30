@@ -3,11 +3,12 @@
 # release.sh — Helper de Release para rag-assistant-poc.
 #
 # Uso:
-#   ./scripts/release.sh [patch|minor|major]
+#   ./scripts/release.sh [patch|minor|major]   # bump SemVer desde APP_VERSION
+#   ./scripts/release.sh v1.0.0                # versión explícita (o 1.0.0)
 #
 # Qué hace:
 #   1. Lee la versión actual desde app/core/constants.py (APP_VERSION).
-#   2. Incrementa según el bump (patch por defecto).
+#   2. Calcula la nueva (bump) o acepta una versión explícita.
 #   3. Actualiza APP_VERSION en constants.py, .env.example y STATUS_APP.md.
 #   4. Registra la entrada en CHANGELOGS.md usando el ChangelogManager.
 #   5. Commitea y crea el tag git vX.Y.Z.
@@ -22,23 +23,28 @@ if [ -z "$CUR" ]; then
   echo "ERROR: no se pudo leer APP_VERSION desde app/core/constants.py" >&2
   exit 1
 fi
-IFS='.' read -r MAJOR MINOR PATCH <<<"$CUR"
 
-# 2. Cálculo de la nueva versión
-case "$BUMP" in
-  major)
-    MAJOR=$((MAJOR + 1)); MINOR=0; PATCH=0 ;;
-  minor)
-    MINOR=$((MINOR + 1)); PATCH=0 ;;
-  patch)
-    PATCH=$((PATCH + 1)) ;;
-  *)
-    echo "Uso: ./scripts/release.sh [patch|minor|major]" >&2
-    exit 1 ;;
-esac
+# 2. Cálculo de la nueva versión: bump SemVer o versión explícita (v1.0.0 / 1.0.0).
+if [[ "$BUMP" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+  NEW="${BUMP#v}"
+  echo "Release directo: $NEW"
+else
+  IFS='.' read -r MAJOR MINOR PATCH <<<"$CUR"
+  case "$BUMP" in
+    major)
+      MAJOR=$((MAJOR + 1)); MINOR=0; PATCH=0 ;;
+    minor)
+      MINOR=$((MINOR + 1)); PATCH=0 ;;
+    patch)
+      PATCH=$((PATCH + 1)) ;;
+    *)
+      echo "Uso: ./scripts/release.sh [patch|minor|major|vX.Y.Z]" >&2
+      exit 1 ;;
+  esac
+  NEW="$MAJOR.$MINOR.$PATCH"
+fi
 
-NEW="$MAJOR.$MINOR.$PATCH"
-echo "Release: $CUR -> $NEW ($BUMP)"
+echo "Release: $CUR -> $NEW"
 
 # 3a. Actualizar constants.py
 sed -i "s/APP_VERSION = \"$CUR\"/APP_VERSION = \"$NEW\"/" app/core/constants.py

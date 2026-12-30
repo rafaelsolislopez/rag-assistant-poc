@@ -6,6 +6,28 @@
 
 ## [Unreleased] — 2026-12-30
 
+### Iteración TDD & KISS — Suite reestructurada, cobertura y release explícito
+
+**Estado:** código completado ✅ · suite local **126 passed** (1 skipped ChromaDB→contenedor) ✅ · cobertura **91%** sobre `app/` ✅ · `ruff check .` limpio ✅.
+
+#### Tests (TDD)
+- `tests/unit/test_prompts_yaml.py` — contrato de `prompts.yaml` (secciones obligatorias, JSON Schema 2020-12, enum del router con aliases, singleton del loader, inyección de variables).
+- `tests/unit/test_router_agent.py` — clasificación de intenciones (incl. aliases `DATA_QUERY`/`SECURITY_AUDIT` y prioridad fail-closed) + delegación del `AgentHarness` a RAG/Doc/Security/Análisis vía ReAct trace.
+- `tests/unit/test_agents.py` — reducido a los agentes especializados (RAG/Doc) sin duplicación (KISS).
+- `tests/unit/test_llm_factory.py` — nuevo test de contrato `LLMProvider` para todos los backends (fallback/ollama/openai/deepseek).
+- `tests/integration/test_rag_pipeline.py` — ranking semántico (documento relevante primero) + test específico **ChromaDB end-to-end** que se activa dentro del contenedor (`VECTOR_STORE_BACKEND=chroma`).
+- Eliminado `test_prompts.py` (supersedido por `test_prompts_yaml.py`).
+
+#### Operativa (KISS)
+- `scripts/release.sh` — acepta **versión explícita** (`./scripts/release.sh v1.0.0` o `1.0.0`) además de `patch|minor|major`; sincroniza `APP_VERSION`, `CHANGELOGS.md`, `STATUS_APP.md` y crea el tag `vX.Y.Z`.
+
+#### Documentación
+- `README.md` — quick start con `docker-compose up -d --build` (y legacy), tabla completa de variables `.env` y contadores actualizados.
+- `AGENTS.md` — flujo final del RouterAgent (aliases + fail-closed), estructura de `prompts.yaml` (`role`, `description`, `instructions`, `constraints`, `output_format`, `examples`) y `release.sh` con versión explícita.
+- `STATUS_APP.md` — métricas de cobertura (91%) y series de verificación.
+
+---
+
 ### Complementos v1.0.0 — Entorno demo + OLLAMA_API_KEY + intenciones normativas
 
 **Estado:** código completado ✅ · suite local **122 passed** ✅ · `ruff check .` limpio ✅ · YAML de compose válido ✅.

@@ -17,10 +17,11 @@
 
 | Comprobación | Resultado | Fecha |
 |---|---|---|
-| `pytest -v` (suite completa) | ✅ **122 passed** | hoy |
+| `pytest -v` (suite completa) | ✅ **126 passed** + 1 skipped (test ChromaDB → se activa en contenedor con `VECTOR_STORE_BACKEND=chroma`) | hoy |
 | `pytest -m unit` | ✅ (unit) | hoy |
 | `pytest -m integration` | ✅ (integration) | hoy |
 | `ruff check .` | ✅ **All checks passed!** | hoy |
+| **Cobertura** (`coverage run --source=app -m pytest`) | ✅ **91%** — 1134 stmts / 105 miss / TOTAL | hoy |
 | YAML de compose (`docker-compose.yml` + `docker-compose.demo.yml`) | ✅ parseo válido (pyyaml) | hoy |
 | `pytest -v` **en contenedor** (`docker-compose exec api pytest -v`) | ⏳ **Pendiente** — motor Docker en activación (ver sección 6). La suite se validó localmente (Python 3.12.10). | — |
 
@@ -190,8 +191,8 @@ bloqueante para la verificación TDD dentro del contenedor (Fase 5).
 
 ## 7. Conclusión
 
-- **El código está funcional y la suite pasa al 100% en local (122 tests).**
-- **`ruff check .` limpio** y los YAML de compose (principal + demo) válidos.
+- **El código está funcional y la suite pasa en local: **126 passed** (1 test ChromaDB se ejecuta en el contenedor).**
+- **`ruff check .` limpio**, los YAML de compose (principal + demo) válidos y **cobertura del 91% sobre `app/`**.
 - **Pendientes principales**: completar la activación del motor Docker (2º
   reinicio WSL2, ver sección 6) y ejecutar la verificación en contenedor
   (`docker-compose exec api pytest -v`), ejercitar los backends reales
